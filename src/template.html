@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>灯都古镇 · 中山市古镇镇三维漫游</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color-scheme:light;--ink:#203b42;--sub:#577179;--ui:rgba(254,254,250,.94);--thin:#1438471c;--shadow:0 7px 22px #16343a20,0 1px 3px #142d3d1a;--brand:#d45831;--active:#203d43;--high:#fff;--margin:24px}
+.night{color-scheme:dark;--ink:#f4f1e9;--sub:#afc1ce;--ui:rgba(20,33,48,.93);--thin:#deeff021;--brand:#ff9f62;--active:#f6ce91;--high:#172337;--shadow:0 7px 25px #0004}
+body,html{width:100%;height:100%;margin:0;overflow:hidden;color:var(--ink);background:#d9ecec}
+body.night{background:#142334}
+button,input{font:inherit;color:inherit;border:none;background:none;font-weight:500;font-size:13px}
+button{padding:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:7px;cursor:pointer;transition:background .2s,color .2s}
+button:hover{background-color:var(--thin)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+[hidden]{display:none!important}
+.noselect{user-select:none;-webkit-user-select:none}
+#stage{position:absolute;inset:0;display:block;outline:none;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+.panel{position:absolute;background:var(--ui);border:1px solid var(--thin);box-shadow:var(--shadow);border-radius:15px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#brand{top:var(--margin);left:var(--margin);padding:12px 16px 12px 13px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left}
+#brand .mark{width:38px;height:38px;border-radius:12px;background:#c84629;color:#ffe5a9;display:grid;place-items:center}
+#brand b{font-size:20px;letter-spacing:3px;line-height:1.3;display:block;font-weight:650}
+#brand small{display:block;color:var(--sub);margin-top:3px;font-size:10px;font-weight:600;letter-spacing:1.6px}
+#searchBox{position:absolute;left:var(--margin);top:calc(var(--margin) + 80px);width:224px;z-index:4}
+#find{height:41px;display:flex;align-items:center;padding:0 13px;gap:8px;position:relative;border-radius:12px}
+#find input{outline:none;min-width:0;flex:1;font-weight:400}#find input::placeholder{color:var(--sub)}
+#find span{border:1px solid var(--thin);border-radius:5px;color:var(--sub);padding:1px 6px;font:12px ui-monospace,monospace}
+#matches{margin-top:7px;width:100%;padding:5px;overflow-y:auto;max-height:min(350px,50vh)}
+#matches button{height:38px;width:100%;padding:0 9px;justify-content:space-between;border-radius:9px}
+#matches small{color:var(--sub);font-size:11px}
+#matches p{font-size:13px;color:var(--sub);padding-left:9px}
+#view,#lighting,#dock{display:flex;align-items:center;padding:5px;gap:2px}
+#view,#dock{left:50%;transform:translateX(-50%)}
+#view{top:var(--margin)}
+#view button,#lighting button,#dock button{height:37px;padding:0 15px;border-radius:10px}
+#lighting{right:var(--margin);top:var(--margin)}
+#lighting button{padding:0 12px}
+#lighting button:last-child{padding:0 9px}
+button[aria-pressed=true],#dock button[aria-pressed=true]{background:var(--active);color:var(--high)}
+#dock{bottom:37px;padding:7px;gap:3px;border-radius:17px}
+#dock button{height:40px;font-size:13px}
+#dock #tour{background:#c54b29;color:white;padding:0 16px;font-weight:600;letter-spacing:1px}
+#dock #tour:hover{background:#b43b1a}
+#dock .split,#lighting .split{width:1px;background:var(--thin);height:21px;margin:0 4px}
+#side{display:flex;flex-direction:column;gap:12px;align-items:center;position:absolute;right:var(--margin);bottom:42px}
+#side .panel{position:relative;display:flex;flex-direction:column;padding:4px;gap:3px}
+#side button{height:38px;width:38px;border-radius:10px}
+#side #compass{border-radius:50%;width:50px;height:50px;padding:0}
+#north{width:38px;height:38px}
+#mini{bottom:40px;left:var(--margin);padding:9px;border-radius:15px;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+#map{width:99px;height:161px;cursor:crosshair}
+#mini span{font-size:11px;color:var(--sub);text-align:center;letter-spacing:2px}
+#foot{position:absolute;bottom:10px;right:var(--margin);display:flex;align-items:center;gap:10px;font-size:10px;line-height:15px;color:#203b42;text-shadow:0 0 3px #fff,0 0 6px #fff}
+.night #foot,.night #help{color:#d4e0e9;text-shadow:0 1px 4px #000}
+#scale{display:inline-block;width:56px;border:1px solid;border-top:none;height:5px}
+#help{position:absolute;bottom:10px;left:var(--margin);font-size:11px;line-height:15px;color:#203b42;text-shadow:0 0 3px #fff,0 0 6px #fff}
+#pinlayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:auto;will-change:transform;border-radius:7px;background:var(--ui);box-shadow:0 2px 8px #1a2d3735;padding:6px 10px;font-size:12px;font-weight:600;line-height:16px}
+.pin::after{content:"";position:absolute;top:100%;left:50%;width:1.5px;height:20px;background:var(--brand)}
+.pin::before{content:"";position:absolute;top:calc(100% + 16px);left:calc(50% - 4px);width:6px;height:6px;border:2px solid white;box-shadow:0 1px 4px #0004;background:var(--brand);border-radius:50%}
+.pin:hover,.pin.hot{background:#c74b2c;color:white}
+.pin svg{color:var(--brand)}
+.pin:hover svg,.pin.hot svg{color:white}
+#place{bottom:105px;left:50%;width:min(370px,86vw);transform:translateX(-50%);padding:15px 44px 15px 18px}
+#place b{display:block;letter-spacing:.5px;font-size:16px;line-height:1.4}
+#place p{font-size:12px;color:var(--sub);line-height:1.7;margin:4px 0 0}
+#place .x,dialog .x{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:8px}
+#tick{position:absolute;left:16px;bottom:0;width:calc(100% - 32px);height:3px;border-radius:9px;background:var(--brand);transform-origin:left}
+dialog{border:none;max-width:440px;width:88%;color:var(--ink);background:var(--ui);border-radius:22px;padding:26px;box-shadow:var(--shadow);line-height:1.75;max-height:85vh}
+dialog::backdrop{background:#11243566;backdrop-filter:blur(5px)}
+dialog h2{font-size:21px;margin:0 0 8px} dialog p{font-size:13px;margin:8px 0}
+dialog h3{font-size:14px;margin:18px 0 0}
+a{color:var(--brand);text-underline-offset:3px}
+#splash{position:absolute;inset:0;display:grid;place-items:center;background:#e8eeeb;color:#24444b;z-index:9;font-size:15px;letter-spacing:2px;text-align:center;padding:30px}
+#splash strong{display:block;font-size:30px;letter-spacing:7px;margin-bottom:15px}
+#back{position:absolute;right:18px;bottom:18px;height:38px;padding:10px;opacity:.35}
+#back:hover{opacity:1}
+.clean #ui,.clean #pinlayer{display:none}
+@media(max-width:1070px){:root{--margin:16px}#dock button{padding:0 10px}#mini{left:12px}#help{display:none}#view button{padding:0 10px}#searchBox{width:200px}}
+@media(max-width:900px){#mini{display:none}#side{bottom:120px}#dock{bottom:32px}#view{top:80px;left:auto;right:var(--margin);transform:none}#brand{padding:9px 10px}#searchBox{top:80px}#place{bottom:100px}}
+@media(max-width:680px){
+ :root{--margin:11px}
+ #brand{gap:7px;padding:7px 10px;border-radius:13px}#brand b{font-size:16px;letter-spacing:2px}#brand small{font-size:8px;letter-spacing:1px}#brand .mark{width:30px;height:30px;border-radius:9px}
+ #searchBox{width:151px;top:71px}#find{height:39px;padding:0 10px;gap:4px}#find span{display:none}#find input{font-size:12px}
+ #lighting button,#view button{padding:0 8px;gap:4px;height:33px;font-size:12px}
+ #lighting button:last-child{padding:0 4px}
+ #view{top:71px;padding:3px}#view button svg{display:none}
+ #dock{max-width:calc(100% - 20px);overflow:auto;scrollbar-width:none;justify-content:flex-start;border-radius:14px;padding:5px;bottom:28px}
+ #dock button{padding:0 10px;height:38px;font-size:12px}
+ #dock #tour{padding:0 10px}#place{bottom:88px;max-width:calc(100% - 26px)}
+ #foot{font-size:9px;gap:5px;justify-content:center;right:0;bottom:6px;width:100%}
+ #side{bottom:192px;gap:8px}#side button{height:33px;width:33px}#side #compass{height:42px;width:42px}#side .panel{padding:3px}
+ #matches{width:215px}.pin{font-size:11px;padding:4px 7px}
+}
+@media(max-width:360px){#searchBox{width:130px}#view button{padding:0 6px}#lighting button svg{display:none}#lighting #about svg{display:block}}
+@media(max-height:610px){#mini{display:none}#side{flex-direction:row;bottom:103px}#side .panel{flex-direction:row}#side #compass{display:none}#place{left:15px;transform:none;max-width:46vw;padding:10px 35px 10px 13px}#place p{display:none}}
+#fallback{position:absolute;inset:0;background:#edf3f2;padding:24px;text-align:center;color:#24414a}
+#still{width:100%;height:70%;object-fit:contain}#fallback nav{display:flex;justify-content:center;gap:8px}#fallback button{background:white;border-radius:7px;padding:9px}
+button,input,#dock button{font-size:14px}dialog p{font-size:15px}#brand small,#foot,#help,#mini span{font-size:12px}
+@media(max-width:730px){#brand small{font-size:10px}#foot{font-size:10px}#view button,#lighting button{font-size:12px}#dock button{font-size:13px}}
+</style>
+</head>
+<body class="noselect">
+<canvas id="stage" aria-label="中山市古镇镇三维模型"></canvas>
+<div id="pinlayer"></div>
+<div id="ui">
+<button id="brand" class="panel" title="返回初始视角">
+<span class="mark"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M16 3v3M11 7h10M7 22h18M11 25h10M16 25v4M12 8Q4 13 6 19M20 8q8 5 6 11M15 8q-5 5-4 11M17 8q5 5 4 11M16 11v8"/></svg></span>
+<span><b>灯都古镇</b><small>中山 · GUZHEN 3D</small></span></button>
+<div id="searchBox"><div id="find" class="panel"><i data-ic="search"></i><input id="query" placeholder="搜索地标或道路" aria-label="搜索地标或道路" autocomplete="off"><span>/</span></div><div class="panel" id="matches" hidden></div></div>
+<div class="panel" id="view"><button id="home" aria-pressed="true"><i data-ic="cube"></i>核心区</button><button id="all"><i data-ic="extent"></i>全镇</button><button id="plan"><i data-ic="map"></i>俯视</button></div>
+<div class="panel" id="lighting"><button id="day" aria-pressed="true"><i data-ic="sun"></i>日景</button><button id="night"><i data-ic="moon"></i>夜景</button><div class="split"></div><button id="about" title="操作与数据来源" aria-label="操作与数据来源"><i data-ic="info"></i></button></div>
+<div class="panel" id="mini"><canvas id="map" width="297" height="483" aria-label="全镇定位图，单击切换区域"></canvas><span>古镇镇</span></div>
+<div id="side">
+<button id="compass" class="panel" title="朝北" aria-label="朝北"><svg id="north" viewBox="0 0 40 40" fill="currentColor"><text x="20" y="10" text-anchor="middle" font-size="10" font-weight="700">N</text><path d="M20 12 26 31 20 27 14 31Z" fill="#e45e3b"/><path d="M20 12 20 27 14 31Z" fill="#a63020"/></svg></button>
+<div class="panel"><button id="labels" title="地标标注" aria-label="地标标注" aria-pressed="true"><i data-ic="pin"></i></button><button id="hide" title="纯净视图 H" aria-label="纯净视图"><i data-ic="screen"></i></button></div>
+<div class="panel"><button id="plus" title="放大" aria-label="放大"><i data-ic="plus"></i></button><button id="minus" title="缩小" aria-label="缩小"><i data-ic="minus"></i></button></div>
+</div>
+<div class="panel" id="place" hidden aria-live="polite"><b id="title"></b><p id="desc"></p><button class="x" id="closePlace" aria-label="收起"><i data-ic="x"></i></button><span id="tick" hidden></span></div>
+<div class="panel" id="dock"><button id="tour"><i data-ic="play"></i>自动漫游</button><div class="split"></div></div>
+<div id="help">拖动旋转　右键平移　滚轮缩放　双击定位</div>
+<div id="foot"><span id="metric"></span><span id="scale"></span><span>© OpenStreetMap contributors · Overture · CMAB · ESA</span></div>
+</div>
+<button id="back" class="panel" hidden><i data-ic="screen"></i>退出纯净视图</button>
+<dialog id="info"><button class="x" id="closeInfo" aria-label="关闭"><i data-ic="x"></i></button><h2>中山 · 古镇镇</h2>
+<p id="stats"></p>
+<h3>如何探索</h3>
+<p>点击地标可飞到近景，双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
+<p>按 / 搜索，按 H 隐藏界面，按 Esc 结束漫游。点指南针恢复朝北。</p>
+<h3>模型说明</h3>
+<p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，幸福华庭组团位置、立面、绿化及灯光均为示意。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
+<p><a href="https://www.openstreetmap.org/relation/5668294" target="_blank">OpenStreetMap</a> · <a href="https://docs.overturemaps.org/guides/buildings/" target="_blank">Overture Maps</a>（ODbL）<br><a href="https://doi.org/10.5281/zenodo.8174931" target="_blank">East Asian Buildings</a> · <a href="https://doi.org/10.6084/m9.figshare.27992417.v7" target="_blank">CMAB, Zhang 等</a> · <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank">ESA WorldCover 2021</a>（CC BY 4.0）</p>
+<p><a href="https://www.zs.gov.cn/zrzyj/tpxw/content/post_2359940.html" target="_blank">中山市自然资源局标准地图 · 附件 24</a></p></dialog>
+<section id="fallback" hidden><p>灯都古镇 · 当前设备未启用 WebGL 2，以下为三维模型渲染图</p><img id="still" alt="灯都古镇三维渲染图"><nav><button id="image1">核心区</button><button id="image2">全镇</button><button id="image3">利和中心</button></nav></section>
+<div id="splash"><div><strong>灯都古镇</strong>正在载入三维街区…</div></div>
+<script>window.addEventListener('error',e=>{if(!document.getElementById('splash').hidden)document.getElementById('splash').textContent='三维场景未能载入，请用支持 WebGL 2 的新版浏览器打开。 '+e.message})</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

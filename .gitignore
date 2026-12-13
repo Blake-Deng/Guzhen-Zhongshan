@@ -1,0 +1,11 @@
+node_modules/
+work/
+guzhen-site/
+.DS_Store
+*.log
+*.blend[0-9]*
+__pycache__/
+.env*
+*.zip
+data/古镇镇标准地图.jpg
+灯都古镇.html
