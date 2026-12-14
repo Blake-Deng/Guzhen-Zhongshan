@@ -59,6 +59,23 @@ for(const year of [2026,...years]){
   assert.equal(d.roadNames.has('古镇快线'),year>=2015)
   assert(d.roads.every(Boolean)&&d.water.every(Boolean))
   const meshes=makeModel(d),names=new Set(meshes.map(m=>m.name))
+  assert.equal(d.lanes.length>0,year===2026)
+  assert.equal(d.laneStops.length,year===2026?3:0)
+  assert.equal([...names].filter(n=>n.startsWith('支路估绘')).length,year===2026?3:0)
+  if(year===2026){
+    const exportData=read('data/支路估绘.geojson').features
+    assert.equal(exportData.length,d.lanes.length)
+    assert.equal(d.roads.length,timeline.frames[year].roads.length)
+    for(const [i,[kind,width,a]] of d.lanes.entries()){
+      assert(kind>=0&&kind<3&&width>=1.6&&width<=4.6&&a.length>=4&&a.length%2===0&&a.every(Number.isFinite))
+      const f=exportData[i]
+      assert(f.properties.status==='estimated'&&f.properties.navigation===false)
+      assert.equal(f.geometry.coordinates.length*2,a.length)
+      f.geometry.coordinates.forEach(([x,z],j)=>{
+        assert(Math.abs((x-113.185)*102800-a[2*j])<.01&&Math.abs((22.62-z)*110750-a[2*j+1])<.01)
+      })
+    }
+  }
   for(const name of Object.keys(residences)){
     for(const kind of ['solid','wall','glass','water'])
       assert.equal(meshes.some(m=>m.name===name&&m.kind===kind),year>=2025,year+' '+name+' '+kind)

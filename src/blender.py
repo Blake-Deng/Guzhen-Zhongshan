@@ -135,6 +135,8 @@ def convert():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "中山 · 灯都古镇"
+    scene["支路估绘"] = "仅供浏览，不可导航。参考 SinoLC-1, Li et al. (2023), CC BY 4.0, https://doi.org/10.5281/zenodo.7709281"
+    scene["地理数据"] = "© OpenStreetMap contributors, Overture Maps Foundation (ODbL 1.0). Contains modified Copernicus Sentinel data (2026). See SOURCES.md."
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.length_unit = "METERS"
     scene.unit_settings.scale_length = 1
@@ -155,7 +157,7 @@ def convert():
     bpy.context.view_layer.update()
     meshes = [obj for obj in scene.objects if obj.type == "MESH"]
     for ob in meshes:
-        if ob.name in {'地块','水岸','西江与河涌','路缘','道路','车道线','钢轨'}:
+        if ob.name.startswith('支路估绘') or ob.name in {'地块','水岸','西江与河涌','路缘','道路','车道线','钢轨'}:
             ob.visible_shadow = False
     if not meshes:
         raise RuntimeError("GLB 中没有可用的网格")

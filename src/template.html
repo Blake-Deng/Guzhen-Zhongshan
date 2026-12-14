@@ -247,6 +247,47 @@ button:disabled{opacity:.48;cursor:default}
 @media(max-height:525px){#districts{padding:2px 3px}#districts button{height:28px}#streetControls{bottom:20px}#walk::before{height:123px}#streetTabs button{height:34px}}
 @media(max-width:500px){#districts{gap:1px;padding-inline:3px}#districts button{font-size:clamp(11px,3.13vw,13px);letter-spacing:0}}
 @media(max-width:355px){#districts{display:grid;grid-template-columns:repeat(5,1fr)}#districts button{height:27px}}
+/* In road comparison mode the timeline expands into the space used by the tour. */
+.onLanes #dock{display:none}
+.onLanes #history{bottom:37px}
+#laneReadout{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--thin)}
+#laneReadout div{flex:1;font-size:12px;line-height:1.6}
+#laneReadout strong::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffac39;margin-right:5px}
+#laneBasis{display:block;color:var(--sub);font-size:11px}
+#laneLink{font-size:12px;font-weight:600;color:var(--brand);text-underline-offset:3px}
+#laneDismiss{font-size:19px;width:30px;height:32px;border-radius:7px}
+@media(max-width:680px){body:has(#laneReadout:not([hidden])) #side{bottom:235px}}
+@media(max-height:600px){body:has(#laneReadout:not([hidden])) #side{display:none}}
+#laneTools{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--thin);padding:6px 0}
+#laneTools nav{display:flex;gap:2px}
+#laneTools button{height:34px;min-width:54px;padding:0 11px;border-radius:8px;font-size:13px;font-weight:600}
+#laneExamples button::before{content:'';width:5px;height:5px;border:1px solid currentColor;border-radius:50%}
+#laneExamples button[aria-pressed=true]::before{background:currentColor}
+#laneTools small{font-size:12px;color:var(--sub);line-height:1.3;white-space:nowrap;text-align:center}
+#laneTools small span::before{content:' · '}
+#laneModes{background:var(--thin);border-radius:10px;padding:2px}
+#laneModes button{height:30px}
+#laneAdded::before{content:'';width:11px;height:5px;background:#00d8af;border:1px solid #007f71;border-radius:3px}
+#laneAdded[aria-pressed=true]{background:#15524d;color:white}
+#laneAdded[aria-pressed=true]::before{border-color:#00d8af}
+@media(max-width:900px){.onLanes #history{bottom:32px}}
+@media(max-width:680px),(max-height:650px){
+ .onLanes #history{bottom:28px}
+ #laneTools{padding:4px 0;gap:3px}
+ #laneTools button{font-size:12px;min-width:42px;padding:0 8px;gap:4px}
+ #laneExamples button::before,#laneTools small span::before{display:none}
+ #laneTools small{font-size:11px}
+ #laneTools small span{display:block}
+}
+@media(max-width:374px){
+ #laneTools button{min-width:36px;padding:0 5px;font-size:11px}
+ #laneTools small{font-size:10px}
+}
+@media(max-height:650px){
+ .onLanes #history{bottom:24px}
+ .onLanes #side{bottom:168px}
+}
+@media(max-height:425px){.onLanes #side{display:none}}
 </style>
 </head>
 <body class="noselect">
@@ -284,7 +325,17 @@ button:disabled{opacity:.48;cursor:default}
 <span id="date" aria-live="polite"></span>
 <button id="changes" aria-haspopup="dialog">看变化</button>
 <button id="pond" title="逐处查看水面变化">水塘</button>
+<button id="lanes" title="对比 2026 年补绘路网" aria-controls="laneTools" aria-pressed="false" hidden>路网</button>
 <button id="aerial" aria-pressed="false">卫星图</button>
+</div>
+<div id="laneTools" hidden>
+<nav id="laneExamples" aria-label="俯视路网示例"><button>村巷</button><button>厂区</button><button>小区</button></nav>
+<small>AI 估绘<span>点线查看</span></small>
+<nav id="laneModes" aria-label="同一位置对比路网"><button id="laneOriginal" title="仅看原有路网">原路</button><button id="laneAdded" title="高亮新增的估绘支路">补绘</button></nav>
+</div>
+<div id="laneReadout" aria-live="polite" hidden>
+<div><strong id="laneName"></strong><span id="laneBasis"></span></div>
+<a id="laneLink" target="_blank" rel="noopener">定位链接</a><button id="laneDismiss" aria-label="关闭路段信息">×</button>
 </div>
 <nav id="years" aria-label="选择年份"></nav>
 </section>
@@ -298,7 +349,10 @@ button:disabled{opacity:.48;cursor:default}
 <nav id="stops"></nav></dialog>
 <dialog id="info"><button class="x" id="closeInfo" aria-label="关闭"><i data-ic="x"></i></button><h2>中山 · 古镇镇</h2>
 <p id="stats"></p>
-<h3>全镇街景 · 1.1</h3>
+<h3>路网对比 · 1.2</h3>
+<p>在 2026 年三维图中点「路网」，选择「村巷」「厂区」或「小区」俯视示例。拖动平移，用「原路」「补绘」在同一位置对照。青绿色表示本版补绘的支路。点线段可查看编号、估宽及推断依据，点「定位链接」可打开该段的独立网址。点「收起」恢复普通路面颜色。</p>
+<p>补绘以 Li 等人的 <a href="https://doi.org/10.5281/zenodo.7709281" target="_blank" rel="noopener">SinoLC-1 华南（CC BY 4.0）</a> 1 米级 AI 地表分类为线索，结合建筑轮廓与 2026 年 Sentinel-2 影像推断。古镇范围内的分类底图主要拍摄于 2018 年，南侧小部分为 2021 年。道路位置、宽度和连通情况均为估绘，无法确认开通年份、门禁或通行权，不能用于导航。</p>
+<h3>全镇街景</h3>
 <p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 40 个视角。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
 <p>两年共用街区细节。住宅按公开轮廓及屋顶布局估建，水岸、层数、门窗和庭院均为示意。商场立面参考公开资料估建，未核实的店铺按品类示意，灯箱为自行设计。灯光、车流与车牌均为模拟。</p>
 <h3>2000 至 2026 年的古镇</h3>

@@ -6,6 +6,7 @@ import {homes,insideHome} from './homes.js'
 import {avenueMalls} from './avenue-malls.js'
 import {showrooms} from './showrooms.js'
 import {parkedBikes} from './scooters.js'
+import {laneMask,drawLanes} from './lanes.js'
 import {streets,avenueTree} from './streets.js'
 // Metres. Map coordinates are X east, Z south. Y is elevation above local grade.
 import earcut from 'earcut'
@@ -87,6 +88,7 @@ export class Mesh {
     }
   }
   grove(x,z,h,i,datum=0){
+    if(datum<1.2&&this.inLane?.(x,z))return
     // Planes share a single atlas. Tilt the top foliage out of the vertical
     // planes for a continuous outline as the camera orbits.
     const r=h*(.33+.085*rng()),spin=rng()*PI
@@ -106,6 +108,7 @@ export class Mesh {
   }
   // A faceted crown with smooth normals and dark lower foliage.
   tree(x,z,h,c,datum=0){
+    if(datum<1.2&&this.inLane?.(x,z))return
     // The street-level route uses trunk and overlapping, irregular crowns.
     if(!datum&&((x>-195&&x<105&&z>-650&&z<1690)||hypot(x+510,z-401)<210||hypot(x+305,z-1309)<235)){
       this.shell(rect(x,z,.36,.36),.15,h*.71,0x746354)
@@ -146,10 +149,15 @@ export class Mesh {
 }
 export function makeModel(d,web=false){
   seed=168
+  const inLane=laneMask(d.lanes)
   let layers=new Map()
   function batch(name,kind='solid'){
     const key=name+'·'+kind
-    if(!layers.has(key))layers.set(key,new Mesh(name,kind))
+    if(!layers.has(key)){
+      const mesh=new Mesh(name,kind)
+      mesh.inLane=inLane
+      layers.set(key,mesh)
+    }
     return layers.get(key)
   }
   const base=batch('镇域底座','base')
@@ -167,6 +175,7 @@ export function makeModel(d,web=false){
     for(let r of p)shore.strip(r.concat(r.slice(0,2)),.39,6,0xc7d9c1)
   }
   streets(d,batch)
+  drawLanes(d,batch)
   const viaduct=batch('广珠城际 · 江门线'),rail=batch('钢轨','line')
   for(let i=2;i<d.rail.length;i+=2){
     let [x,z,u,v]=d.rail.slice(i-2,i+2),ang=Math.atan2(v-z,u-x),len=hypot(u-x,v-z)

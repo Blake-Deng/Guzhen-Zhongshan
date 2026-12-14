@@ -18,7 +18,7 @@ import locations from '../data/places.json'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {gunzipSync,strFromU8} from 'fflate'
-import {makeModel} from './model.js'
+import {makeModel,Mesh} from './model.js'
 const $=id=>document.getElementById(id),{cos,sin,PI,max,min,abs,round}=Math
 const icons={cube:'M12 2 2 7.5v10L12 23l10-5.5v-10L12 2M2 7.5l10 5.4 10-5.4M12 13v10M7 5l10 5.4',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0',moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',extent:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8Z',map:'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15',info:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 11v5m0-9v.6',search:'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6',plus:'M12 4v16M4 12h16',minus:'M4 12h16',pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',play:'M6 4 20 12 6 20Z',stop:'M6 5h12v14H6Z',screen:'M9 3H3v6m18 0V3h-6M3 15v6h6m6 0h6v-6',x:'M5 5 19 19M5 19 19 5'}
 const icon=(key,size=17)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['stop','play'].includes(key)?'currentColor':'none')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="'+icons[key]+'"/></svg>'
@@ -341,6 +341,7 @@ function showDiamond(){
 diamondButton.onclick=()=>diamondDetail?go(selected):showDiamond()
 $('estateView').onclick=()=>go(streetView)
 function clearSelection(){
+  closeLanes()
   controls.minDistance=42
   $('estateView').hidden=true
   avenue.close()
@@ -489,6 +490,7 @@ stage.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
 stage.onclick=e=>{
   if(e.detail>1||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
   if(aerial||avenue.active)return
+  if(laneMeshes.size)return pickLane(e)
   aim(e);let hit=ray.intersectObjects(blocks,false)[0]
   if(!hit)return
   const p=points.find(p=>p.name===hit.object.name)||points.find(p=>p.ring&&contains(p.ring,hit.point.x,hit.point.z))
@@ -499,8 +501,12 @@ stage.onclick=e=>{
 stage.ondblclick=e=>{
   if(avenue.active)return
   aim(e)
-  const hit=(!aerial&&ray.intersectObjects(blocks,false)[0]?.point)||ray.ray.intersectPlane(new T.Plane(new V(0,1,0)),new V())
-  if(hit&&abs(hit.x)<4000&&abs(hit.z)<7600){cancel();clearSelection();fly({...pose(),x:hit.x,z:hit.z,ty:0,dist:max(320,pose().dist*.56)},660)}
+  const hit=(!aerial&&!laneMeshes.size&&ray.intersectObjects(blocks,false)[0]?.point)||ray.ray.intersectPlane(new T.Plane(new V(0,1,0)),new V())
+  if(hit&&abs(hit.x)<4000&&abs(hit.z)<7600){
+    cancel()
+    if(!laneMeshes.size)clearSelection()
+    fly({...pose(),x:hit.x,z:hit.z,ty:0,dist:max(laneMeshes.size?100:320,pose().dist*.56)},660)
+  }
 }
 const map=$('map'),ctx=map.getContext('2d'),cache=document.createElement('canvas')
 cache.width=map.width;cache.height=map.height
@@ -523,8 +529,10 @@ function updateMini(){
   ctx.beginPath();ctx.arc(0,0,10,0,PI*2);ctx.fillStyle='#cb462b';ctx.strokeStyle='white';ctx.lineWidth=4;ctx.fill();ctx.stroke();ctx.restore()
 }
 map.onclick=e=>{
-  cancel();clearSelection();view('')
-  fly({...pose(),x:(e.offsetX*3-cx)/ratio,z:(e.offsetY*3-cy)/ratio,dist:2050,ty:0,elev:.83})
+  cancel()
+  if(!laneMeshes.size)clearSelection()
+  view('')
+  fly({...pose(),x:(e.offsetX*3-cx)/ratio,z:(e.offsetY*3-cy)/ratio,dist:laneMeshes.size?900:2050,ty:0,elev:laneMeshes.size?PI/2:.83})
 }
 function updatePins(p){
   const W=innerWidth,H=innerHeight,used=[]
@@ -637,6 +645,7 @@ function syncTime(){
   syncDetailButtons()
   $('day').disabled=$('night').disabled=aerial
   $('plan').disabled=aerial
+  $('lanes').hidden=aerial||d.year!==2026||!d.lanes?.length
   $('aerial').textContent=aerial?'三维图':'卫星图';pressed('aerial',aerial)
   $('matches').hidden=true
   city.visible=!aerial;photo.visible=aerial
@@ -667,13 +676,16 @@ $('cycle').onclick=()=>{
   chooseYear(d.year===2026?2000:years[years.indexOf(d.year)+1],true)
   nextYear=performance.now()+3300
 }
-function switchLayer(on){
-  if(flight)set(flight.to)
-  cancel();stopYears()
+function flatControls(on){
   controls.enableRotate=!on
   controls.screenSpacePanning=on
   controls.mouseButtons.LEFT=on?T.MOUSE.PAN:T.MOUSE.ROTATE
   controls.touches.ONE=on?T.TOUCH.PAN:T.TOUCH.ROTATE
+}
+function switchLayer(on){
+  if(flight)set(flight.to)
+  cancel();stopYears();closeLanes()
+  flatControls(on)
   const p=pose()
   if(on){
     previousPose=p
@@ -689,6 +701,120 @@ function switchLayer(on){
   view('');syncTime()
 }
 $('aerial').onclick=()=>switchLayer(!aerial)
+
+// Compare the two road layers without rebuilding the town or moving the camera.
+const laneMeshes=new Map(),examples=[...$('laneExamples').children]
+const highlight=new T.MeshBasicMaterial({color:0x00d8af,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+let selectedLane=null
+function dismissLane(){
+  if(selectedLane){
+    scene.remove(selectedLane)
+    selectedLane.geometry.dispose()
+    selectedLane.material.dispose()
+    selectedLane=null
+    needs=true
+  }
+  $('laneReadout').hidden=true
+}
+$('laneDismiss').onclick=dismissLane
+function inspectLane(id){
+  dismissLane()
+  if(!Number.isInteger(id)||!d.lanes[id]||!laneMeshes.size)return
+  const [k,w,a]=d.lanes[id]
+  const [,signal]=d.laneSamples[id]
+  let length=0
+  for(let j=2;j<a.length;j+=2)length+=Math.hypot(a[j]-a[j-2],a[j+1]-a[j-1])
+  const path=new Mesh('选中的估绘段','road')
+  path.strip(a,1.28,w+.42,0xffffff)
+  const geometry=new T.BufferGeometry()
+  const {pos,ind}=path.finish()
+  geometry.setAttribute('position',new T.BufferAttribute(pos,3))
+  geometry.setIndex(new T.BufferAttribute(ind,1))
+  selectedLane=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xffac39,side:T.DoubleSide,depthTest:false}))
+  selectedLane.renderOrder=4
+  scene.add(selectedLane)
+  const kind=['村镇巷道','厂区通道','小区通道'][k]
+  $('laneName').textContent=kind+' #'+id+'　约 '+round(length)+' 米 · 估宽 '+w.toFixed(1)+' 米'
+  $('laneBasis').textContent=signal>0?'附近有交通类像元，走向和通行情况待核实。':'据建筑间隙和硬化地面推断，未确认有路。'
+  const ref=$('laneLink')
+  ref.href='?lane='+id
+  ref.title='打开此路段的独立链接'
+  $('laneReadout').hidden=false
+  needs=true
+}
+// Touch hit radius follows the camera scale, with a cap at town scale.
+function pickLane(e){
+  if($('laneAdded').getAttribute('aria-pressed')!=='true')return
+  aim(e)
+  const hit=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),-.7),new V())
+  if(!hit)return
+  let best=min(7,(mq()?10:5)*pose().dist*2*Math.tan(cam.fov*PI/360)/innerHeight),id=-1
+  for(const [i,[,w,a]] of d.lanes.entries())for(let j=2;j<a.length;j+=2){
+    const x=hit.x-a[j-2],z=hit.z-a[j-1],u=a[j]-a[j-2],v=a[j+1]-a[j-1]
+    const t=max(0,min(1,(x*u+z*v)/(u*u+v*v)))
+    const distance=Math.hypot(x-u*t,z-v*t)-w/2
+    if(distance<best){id=i;best=distance}
+  }
+  inspectLane(id)
+}
+function openLane(id){
+  if(!Number.isInteger(id)||!d.lanes[id]||$('lanes').hidden)return
+  showLanes(-1,true)
+  for(const button of examples)button.setAttribute('aria-pressed','false')
+  const a=d.lanes[id][2],l=a.length
+  const span=Math.hypot(a[l-2]-a[0],a[l-1]-a[1])
+  set({x:(a[0]+a[l-2])/2,z:(a[1]+a[l-1])/2,ty:0,yaw:0,elev:PI/2-.0001,dist:max(150,span*(mq()?4.6:2.5))})
+  inspectLane(id)
+}
+function compareLanes(added){
+  dismissLane()
+  for(const ob of laneMeshes.keys()){ob.material=highlight;ob.visible=added}
+  pressed('laneOriginal',!added);pressed('laneAdded',added)
+  needs=true
+}
+function laneControls(on){
+  flatControls(on)
+  document.body.classList.toggle('onLanes',on)
+  $('laneTools').hidden=!on
+  pressed('lanes',on);$('lanes').textContent=on?'收起':'路网'
+  $('lanes').title=on?'收起路网对比':'对比 2026 年补绘路网'
+  $('plan').disabled=on
+  $('help').textContent=on?'拖动平移　滚轮缩放　双击定位':'拖动旋转　右键平移　滚轮缩放　双击定位'
+  needs=true
+}
+function closeLanes(){
+  if(!laneMeshes.size)return
+  dismissLane()
+  for(const [ob,material] of laneMeshes){ob.material=material;ob.visible=true}
+  laneMeshes.clear()
+  laneControls(false)
+}
+function showLanes(index=-1,instant=false){
+  if($('lanes').hidden)return
+  const start=flight?.to||pose()
+  cancel();stopYears()
+  if(!laneMeshes.size){
+    clearSelection()
+    for(const ob of city.children)if(ob.name.startsWith('支路估绘'))laneMeshes.set(ob,ob.material)
+    if(!laneMeshes.size)return
+    laneControls(true)
+  }
+  view('plan')
+  // A search or close-up view keeps its centre. A town-wide view opens on a village.
+  if(index<0&&start.dist>2200)index=0
+  for(const [i,button] of examples.entries())button.setAttribute('aria-pressed',String(index===i))
+  const [x,z]=d.laneStops[index]||[start.x,start.z]
+  const span=index<0?min(950,max(340,start.dist)):[350,550,430][index]*(mq()?1.45:1)
+  const dest={x,z,ty:0,yaw:0,elev:PI/2-.0001,dist:span}
+  compareLanes(true)
+  if(instant)set(dest)
+  else fly(dest,920)
+}
+for(const [i,button] of examples.entries())button.onclick=()=>showLanes(i)
+$('lanes').onclick=()=>laneMeshes.size?closeLanes():showLanes()
+$('laneOriginal').onclick=()=>compareLanes(false)
+$('laneAdded').onclick=()=>compareLanes(true)
+
 function describePond(){
   const p=referencePoints[pondIndex]
   $('place').hidden=false
@@ -757,6 +883,8 @@ function openLocation(){
   const slug=new URLSearchParams(location.hash.slice(1)).get('place')||new URLSearchParams(location.search).get('place')
   const homeID=new URLSearchParams(location.hash.slice(1)).get('house')??endpoint.get('house')
   if(!slug&&homeID)return lookAtHouse(Number(homeID),true)
+  if(!slug&&endpoint.get('lane')&&d.lanes[Number(endpoint.get('lane'))])return openLane(Number(endpoint.get('lane')))
+  if(!slug&&endpoint.has('lanes'))return showLanes(['village','industry','estate'].indexOf(endpoint.get('lanes')),true)
   const key=slug==='灯都华庭别墅'?'灯都华庭':slug==='全镇街景'?'中兴大道街景':['利和灯博中心','利和灯博','万腾灯博中心'].includes(slug)?'万腾灯博':slug
   const p=allPoints.find(p=>p.name===key||p.short===key)
   if(p&&isPresent(p)){

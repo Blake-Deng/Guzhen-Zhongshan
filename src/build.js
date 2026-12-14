@@ -91,7 +91,7 @@ function pattern(type){
 }
 for(const name of [...diffuse.slice(2),'shedLit'])textures[name]=pattern(name)
 diffuse.push('village')
-const credits='© OpenStreetMap contributors, Overture Maps Foundation (ODbL). East Asian Buildings 10.5281/zenodo.8174931, CMAB Zhang et al. 10.6084/m9.figshare.27992417.v7, ESA WorldCover 2021 v200 10.5281/zenodo.7254221. CC BY 4.0. Contains modified Copernicus Sentinel data (2020, 2025, 2026). Simplified 3D visualization, estimated heights.'
+const credits='© OpenStreetMap contributors, Overture Maps Foundation (ODbL). East Asian Buildings 10.5281/zenodo.8174931, CMAB Zhang et al. 10.6084/m9.figshare.27992417.v7, ESA WorldCover 2021 v200 10.5281/zenodo.7254221. CC BY 4.0. SinoLC-1 Li et al. (2023) 10.5281/zenodo.7709281, CC BY 4.0, used for inferred paths. Contains modified Copernicus Sentinel data (2020, 2025, 2026). Simplified 3D visualization, estimated heights.'
 async function glb(){
   const chunks=[],mats={},groups=new Map(),ms=makeModel(d)
   let bytes=0
