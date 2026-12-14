@@ -2,9 +2,11 @@
 // the largest gap between neighbours. Shape and height stay in model.json.
 import {Mesh,rect,shade,ellipse} from './model.js'
 import {estateIDs} from './estates.js'
+import {replacements} from './districts.js'
 import {replaced} from './retail.js'
 const {sin,cos,abs,round,min,max,hypot,atan2,floor,PI}=Math
-export const bespoke=new Set([...estateIDs,...replaced])
+export const bespoke=new Set([...estateIDs,...replaced,...replacements.keys()])
+export const isCustom=(id,year)=>replacements.has(id)?year>=replacements.get(id).first:bespoke.has(id)
 export const forms=['平顶民居','厂房','坡屋顶民居','住宅楼','公共建筑','临街楼房','窄面民居','庭院民居']
 const colours=[
   [0xe6d8c3,0xe8e0d8,0xcdb09d,0xb9c9c2,0xddc9be,0xc0c4bd],
@@ -291,7 +293,7 @@ export function detailsGrid(d,size=112){
   const grid=new Map()
   if(d.year<2025||!d.plans)return grid
   for(let i=0;i<d.build.length;i++){
-    if(bespoke.has(i)||!(d.timeline.build[i]&d.bit))continue
+    if(isCustom(i,d.year)||!(d.timeline.build[i]&d.bit))continue
     const {x,z}=profile(d,i),key=floor(x/size)+','+floor(z/size)
     if(!grid.has(key))grid.set(key,[])
     grid.get(key).push(i)

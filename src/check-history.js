@@ -11,6 +11,7 @@ import {shopRows,roadName} from './neighbourhood.js'
 import {bays,catalog,fronts,origin} from './showrooms.js'
 import {estateIDs,residences} from './estates.js'
 import {homeYears} from './homes.js'
+import {districtHomes,workshops,replacements} from './districts.js'
 const read=path=>JSON.parse(readFileSync(path,'utf8'))
 const raw=read('data/model.json'),timeline=read('data/history/timeline.json')
 raw.timeline=timeline
@@ -31,7 +32,7 @@ assert(north[1]<south[1]&&north[2]===305&&south[2]===42)
 assert(!raw.landmarks['利和灯博中心'])
 const panel=fronts.find(b=>b.name==='万腾灯博')
 assert(origin(panel,0,2.86)[0]<panel.x,'West sign must face outwards')
-assert.equal(new Set(viewpoints.map(p=>p[0])).size,40)
+assert.equal(new Set(viewpoints.map(p=>p[0])).size,48)
 assert(viewpoints.every(p=>p.slice(2,10).every(Number.isFinite)))
 assert(viewpoints.some(([slug,name])=>slug==='wanteng'&&name==='万腾灯博'))
 assert.equal(raw.blocks.styles.length,raw.build.length)
@@ -49,6 +50,17 @@ for(const [name,[stop]] of Object.entries(residences)){
   assert(viewpoints.some(v=>v[0]===stop))
   assert(sites[name].towers.length>0&&sites[name].water.length>0)
 }
+const localPlaces=read('data/district-places.json')
+assert.equal(new Set(localPlaces.map(p=>p.name)).size,localPlaces.length)
+for(const key of ['海洲','曹步']){
+  assert(localPlaces.some(p=>p.district===key&&p.category==='村庄'))
+  assert(localPlaces.some(p=>p.district===key&&p.category==='工业区'))
+}
+for(const p of localPlaces)assert(years.includes(p.first)&&Number.isFinite(p.x+p.z)&&p.note&&p.source)
+assert.equal(replacements.size,districtHomes.reduce((k,s)=>k+s.replaced.length,0))
+for(const id of replacements.keys())assert(raw.build[id]&&!raw.blocks.fronts[id]&&!estateIDs.has(id))
+assert.equal(homeYears['富都花园'],2015)
+assert(viewpoints.some(v=>v[0]==='fudu'&&v[1]==='富都花园'))
 const times=new Map()
 for(const year of [2026,...years]){
   const d=townAt(raw,year)
@@ -81,6 +93,15 @@ for(const year of [2026,...years]){
       assert.equal(meshes.some(m=>m.name===name&&m.kind===kind),year>=2025,year+' '+name+' '+kind)
   }
   assert.equal(meshes.some(m=>m.name==='灯都华庭'&&m.kind==='clay'),year>=2025)
+  assert.equal(meshes.some(m=>m.name==='大信新都汇'&&m.kind==='water'),year>=2025)
+  for(const site of workshops){
+    for(const kind of ['shed','sheet','shutter'])
+      assert.equal(meshes.some(m=>m.name===site.name&&m.kind===kind),year>=site.first,year+' '+site.name+' '+kind)
+  }
+  for(const site of districtHomes){
+    const finished=year>=site.first&&site.towers.some((_,i)=>site.works?.[year]?.[i]===undefined)
+    assert.equal(meshes.some(m=>m.name===site.name&&m.kind==='wall'),finished,year+' '+site.name+' façade')
+  }
   const gates={...homeYears,'利和幸福华庭':2020,'广珠城际 · 江门线':2015}
   for(const name of Object.keys(raw.landmarks))gates[name]=firstYear(name)
   for(const [name,spec] of Object.entries(shops))gates[name]=spec[3]

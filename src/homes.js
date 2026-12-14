@@ -1,6 +1,9 @@
 // Model coordinates in metres. The floor counts and positions represent
 // design massing, not surveyed heights, building numbers or delivery status.
 import {rect,scale,rng} from './model.js'
+import {districtHomes} from './districts.js'
+import {compactHomes} from './haizhou.js'
+import {fuduGarden} from './fudu.js'
 
 export const housing={
   '万科金域国际':[1031,1995,107],
@@ -100,6 +103,11 @@ const sites={
       [1354,651,36,28],[1396,654,36,28]]
   }
 }
+for(const site of districtHomes){
+  sites[site.name]=site
+  housing[site.name]=[...site.centre,site.roof]
+  homeYears[site.name]=site.first
+}
 const parcels=Object.entries(sites).map(([key,site])=>{
   const name=site.project||key
   const [x,z]=site.centre||housing[name]
@@ -112,11 +120,11 @@ export function insideHome(x,z,year){
     if(Math.abs(x-site.x)>225||Math.abs(z-site.z)>210)continue
     for(let i=0;i<site.towers.length;i++){
       if(site.works?.[year]?.[i]===0)continue
-      const [u,v,w,,angle=site.yaw]=site.towers[i]
+      const [u,v,w,,angle=site.yaw,depth=20]=site.towers[i]
       const dx=x-u,dz=z-v
-      if(Math.abs(dx)>34||Math.abs(dz)>34)continue
+      if(Math.abs(dx)>w/2+depth/2+3||Math.abs(dz)>w/2+depth/2+3)continue
       const c=Math.cos(angle),s=Math.sin(angle)
-      if(Math.abs(dx*c+dz*s)<w/2+3&&Math.abs(dz*c-dx*s)<13)return true
+      if(Math.abs(dx*c+dz*s)<w/2+3&&Math.abs(dz*c-dx*s)<depth/2+3)return true
     }
   }
   return false
@@ -193,8 +201,10 @@ function frame(g,box,w,levels){
 
 export function homes(d,batch,web){
   const year=d.year||2026
-  for(const {name,x:cx,z:cz,towers,lot,colours,yaw,works,clearing} of parcels){
+  for(const site of parcels){
+    const {name,x:cx,z:cz,towers,lot,colours,yaw,works,clearing}=site
     if(d.year&&d.year<homeYears[name])continue
+    if(site.compact){compactHomes(site,batch,web,year);continue}
     const [stone,trim,tint]=colours,shadeRail=tint===0x8fb8b7?0x527979:0x546e7b
     const g=batch(name),wall=batch(name,'wall'),windows=batch(name,'glass'),lamp=batch(name,'light')
     const trees=(x,z,h,i)=>{
@@ -204,7 +214,18 @@ export function homes(d,batch,web){
     const stage=works?.[year]
     if(lot){
       if(year===clearing)g.block([lot],0,.94,0xaba59c,0xbda989)
-      else courtyard(g,lot,cx,cz,year,trees)
+      else if(name==='富都花园'){
+        if(year===2015)g.block([lot],0,.94,0xafa188,0xc2b293)
+        else{
+          // Leave the play court and the shop arcade clear of planting.
+          const plant=(x,z,h,i)=>{
+            if(z<-2203||Math.abs(x-1327)<15&&Math.abs(z+2040)<18)return
+            trees(x,z,h,i)
+          }
+          courtyard(g,lot,cx,cz,year,plant)
+          fuduGarden(g,windows,lamp,trees)
+        }
+      }else courtyard(g,lot,cx,cz,year,trees)
     }
     for(const [index,[x,z,w,floors,a=yaw]] of towers.entries()){
       if(stage?.[index]===0)continue
@@ -266,6 +287,12 @@ export function homes(d,batch,web){
           for(const v of [-6.84,6.84])g.block(box(edge,v,1.53,1.13),1,H+.84,trim)
           for(const k of [-1,0,1])g.block(box(u+k*b*.238,9,.086,.21),4.5,H,stone)
           for(const y of [4.4,H-6.2,H-3.1])g.block(box(edge,0,1.66,14.91),y,y+.36,trim)
+          if(name==='富都花园'){
+            // Stepped end bays and ochre pilasters frame the lighter loggias.
+            const bay=box(u,5.25,b+.9,6.1)
+            g.block(bay,H+.61,H+1.8,stone,0xf1ddbd)
+            for(const v of [-5.4,5.4])g.block(box(edge,v,1.92,1.07),1,H+1.37,0xa47352)
+          }
           if(name==='保利和光尘樾'||name==='央园华府'){
             g.block(box(u,6.3,b+.78,4.52),H+.64,H+1.45,stone,trim)
           }

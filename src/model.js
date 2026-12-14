@@ -3,6 +3,8 @@ import {estateIDs,estates} from './estates.js'
 import {roofDetails,neighbourhood} from './neighbourhood.js'
 import {retail,replaced} from './retail.js'
 import {homes,insideHome} from './homes.js'
+import {replacements} from './districts.js'
+import {buildWorkshops} from './workshops.js'
 import {avenueMalls} from './avenue-malls.js'
 import {showrooms} from './showrooms.js'
 import {parkedBikes} from './scooters.js'
@@ -191,6 +193,7 @@ export function makeModel(d,web=false){
   const roofs=[0xf1eee5,0xc5cccc,0xd7c5b5,0xdad6c9,0xe1ded6,0xedeee7,0xc1cccb,0xe7e4da,0xbccfda,0xe7b8a1]
   const upgraded=d.year>=2025&&d.blocks
   const omitted=new Set(replaced)
+  for(const [id,site] of replacements)if(d.year>=site.first)omitted.add(id)
   if(d.year>=2025)for(const id of estateIDs)omitted.add(id)
   for(const [id,[height,k,p]] of d.build.entries()){
     if(omitted.has(id)||d.timeline&&!(d.timeline.build[id]&d.bit))continue
@@ -248,6 +251,7 @@ export function makeModel(d,web=false){
   landmarks(d,batch)
   retail(d,batch)
   homes(d,batch,web)
+  buildWorkshops(batch,d.year)
   if(d.year>=2025){
     estates(d,batch,web)
     if(upgraded)neighbourhood(d,batch)

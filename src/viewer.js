@@ -1,5 +1,5 @@
 import {nearby,pickedHouse,inspectionPose} from './nearby.js'
-import {profile,forms,bespoke} from './dwellings.js'
+import {profile,forms,isCustom} from './dwellings.js'
 import {gardenMaterial,canalReflection} from './estate-view.js'
 import {residences} from './estates.js'
 import {landCover,landMaterial} from './ground.js'
@@ -14,7 +14,9 @@ import {glazing,signs} from './glazing.js'
 import {housing,homeYears} from './homes.js'
 import {townAt,years,firstYear,dates} from './history.js'
 import {shops} from './retail.js'
-import locations from '../data/places.json'
+import basePlaces from '../data/places.json'
+import districtPlaces from '../data/district-places.json'
+import {districtHomes,workshops,replacements} from './districts.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {gunzipSync,strFromU8} from 'fflate'
@@ -216,8 +218,8 @@ let points=[
  ['古镇站','古镇站',560,.27,.5,12,'广珠城际江门支线的高架车站。列车动画仅作演示。'],
  ['古镇灯饰大厦','灯饰大厦',480,-.11,.48,40,'与星光联盟相邻的双塔建筑，位于古镇镇政府北面。'],
  ['苏炳添体育馆','苏炳添体育馆',420,.26,.65,15,'沿镇中心公共空间布置，采用椭圆形穹顶表现。'],
- ['大信新都汇','大信新都汇',690,.78,.55,12,'位于古镇镇北部，可从这里观察曹步片区与北侧的工业街区。'],
- ['海洲片区','海洲',1690,-.7,.74,0,'古镇北部的海洲片区。可沿镇内水道向南探索。',[-975,-4751,15]],
+ ['大信新都汇','大信新都汇',734,.06,.66,12,'沿新兴大道向西南看，过长安路口就是富都花园。商场北侧隔街还有两片住宅。'],
+ ['海洲片区','海洲',2150,-.28,.84,0,'从海洲市场看向北面的沿河村落，南面是东岸西路。点搜索框里的「海洲」浏览更多地点。',[-992,-5120,15]],
  ['外海大桥','外海大桥',1580,-.69,.76,0,'西江上的公路桥。模型在古镇镇界处截断。',[-1758,2162,4]],
  ['古镇镇政府','古镇镇政府',480,.73,.58,10,'古镇镇中心，附近有灯饰大厦与人民广场。'],
  ['光立方','光立方',520,-.63,.59,13,'与苏炳添体育馆相邻的灯饰商业建筑。'],
@@ -228,7 +230,8 @@ let points=[
  ['华丰汇','华丰汇',375,-.16,.39,45,'中山华丰汇购物中心。斜向塔楼落在商业裙楼东侧，西侧设有大面积采光顶。楼高为估算。',[-266,1309,108]],
  ['利和北楼','利和北楼',310,2.51,.42,53,'利和中心东侧的北楼，名称按模型方位标示。'],
  ['利和南楼','利和南楼',310,.41,.39,53,'利和中心东侧的南楼，名称按模型方位标示。'],
- ['中兴大道街景','街景',103,-.092,.116,3.6,'沿中兴大道看车流，左侧为世贸新天地一带，右侧为星光联盟。切换夜景可看车灯。',[-46.5,86,1]]
+ ['中兴大道街景','街景',103,-.092,.116,3.6,'沿中兴大道看车流，左侧为世贸新天地一带，右侧为星光联盟。切换夜景可看车灯。',[-46.5,86,1]],
+ ['曹步片区','曹步',2460,.34,.77,0,'从曹一、曹二到曹三，可看大信新都汇附近的住宅和沿路厂房。点搜索框里的「曹步」浏览更多地点。',[1038,-1580,21]]
 ].map(([name,short,dist,yaw,elev,ty,info,xyz],i)=>{
   const [x,z,h]=xyz||d.landmarks[name]
   return {name,short,dist,yaw,elev,ty,info,x,z,h:name==='华艺广场'?198:h,i}
@@ -247,6 +250,25 @@ function contains(a,x,z){
   return inside
 }
 
+const districtNames={
+  '海洲':['海洲片区','海都广场','海洲市场','海洲健身广场','海洲医院','万科城','魏氏宗祠','欧氏宗祠','水月宫'],
+  '曹步':['曹步片区','大信新都汇','中山古镇雅居乐花园','中山市曹步初级中学','曹三学校','曹一小学','曹一公园','首龙新村']
+}
+const locations=[
+  ...basePlaces,
+  ...districtHomes.map(({name,place,district,first})=>({
+    name,category:'街区',note:'按影像估绘的住宅，名称表示方位。',...place,district,first
+  })),
+  ...workshops.filter(s=>s.name!=='海洲 · 北海工业区').map(({name,first,buildings})=>{
+    const mean=k=>buildings.reduce((sum,b)=>sum+b[k],0)/buildings.length
+    const x=mean(0),z=mean(1)
+    const radius=Math.max(...buildings.map(([u,v,w,h])=>Math.hypot(x-u,z-v)+Math.hypot(w,h)/2))
+    return {name,x,z,first,category:'厂区',district:name.startsWith('海洲')?'海洲':'曹步',
+      h:Math.max(...buildings.map(b=>b[5])),dist:Math.max(320,radius*3.1),
+      note:'按屋顶轮廓和方向补绘的厂房。名称用于方位识别，屋高与外观为估计。'}
+  }),
+  ...districtPlaces
+]
 for(const name of Object.keys(housing))if(!locations.some(p=>p.name===name))locations.push({name,category:'楼盘'})
 for(const loc of locations){
   const named=points.find(p=>p.name===loc.name)
@@ -254,7 +276,7 @@ for(const loc of locations){
   const {name,category,ring,approx}=loc
   const residence=residences[name]
   const [x,z,roof]=housing[name]||shops[name]||[loc.x,loc.z,residence?.[1]||0]
-  let h=roof,span=0
+  let h=roof||loc.h||0,span=0
   if(ring)for(let j=0;j<ring.length;j+=2)span=max(span,Math.hypot(ring[j]-x,ring[j+1]-z))
   if(!h)for(const [height,,[a]] of d.build){
     if(abs(x-a[0])>span+250||abs(z-a[1])>span+250)continue
@@ -265,10 +287,17 @@ for(const loc of locations){
   if(name==='中山利和希尔顿花园酒店')h=95
   if(name==='灯都时代酒店')h=61
   const dist=residence?residence[2]:roof?max(610,span*2.9):max(295,span*3.25,h*2.7,approx?480:0)
-  const info=residence?residence[3]:shops[name]?'按街区影像细化的商业建筑，裙楼和塔楼高度为估算。':name==='万科金域国际'?'根据影像估建可辨的住宅，未将所有规划楼栋视为已建成。':
+  const info=loc.district&&loc.note?loc.note:residence?residence[3]:shops[name]?'按街区影像细化的商业建筑，裙楼和塔楼高度为估算。':name==='万科金域国际'?'根据影像估建可辨的住宅，未将所有规划楼栋视为已建成。':
     name==='万科中央公园'?'同益路两侧的住宅组团，楼位和层数为估算。':roof?'按影像和公开资料估建住宅组团，楼高及楼位为示意。':
     loc.note||(approx?'根据公开地点资料估计位置，可查看周边街区。':ring?'按公开地图范围定位，可点选范围内的建筑。':'根据公开地图上的地点标记定位，楼位可能有偏差。')
-  points.push({...loc,x,z,h,alias:name==='灯都华庭'?'灯都华庭别墅 临水别墅 灯都华庭联排':name==='世贸新天地'?'世贸商业广场':loc.alias,short:name,dist,yaw:residence?-.16:.32,elev:residence?.76:roof?.48:.66,ty:h*.36,i:points.length,info})
+  points.push({...loc,x,z,h,alias:name==='灯都华庭'?'灯都华庭别墅 临水别墅 灯都华庭联排':name==='世贸新天地'?'世贸商业广场':loc.alias,short:name,dist:loc.dist||dist,yaw:residence?-.16:.32,elev:residence?.76:roof?.48:.66,ty:h*.36,i:points.length,info})
+}
+for(const p of points){
+  p.district??=Object.keys(districtNames).find(k=>districtNames[k].includes(p.name))
+  if(p.name==='北海工业区')Object.assign(p,{dist:700,elev:.74})
+  if(p.name==='海洲万科城南侧民居')Object.assign(p,{dist:430,elev:.64,yaw:.48})
+  if(p.name==='海洲魏氏宗祠周边民居')Object.assign(p,{dist:360,elev:.86,yaw:.3})
+  if(p.name==='富都花园')Object.assign(p,{dist:636,yaw:-.36,elev:.68,ty:18})
 }
 const streets=d.named.map(([name,[x,z]])=>({name,short:name,dist:1230,yaw:0,elev:1.11,ty:0,x,z,h:1,category:'道路',info:'定位到这条道路在模型内最长一段的中点。'}))
 const allPoints=points.concat(streets)
@@ -323,12 +352,24 @@ function updateFlight(t){
 }
 const diamondButton=$('diamondView')
 let diamondDetail=false
-const extraStops={'乐丰花园':'lefeng','裕豪新村':'yuhao','首龙新村':'shoulong','新兴新村':'xinxing','万科金域国际':'jinyu','利和幸福华庭':'xingfu','保利和光尘樾':'poly','万科城':'vanke'}
+const extraStops={
+  '富都花园':'fudu','大信北侧住宅':'daxinnorth','海洲万科城南侧民居':'pondhomes','海洲魏氏宗祠周边民居':'weihomes',
+  '北海工业区':'beihai','海洲 · 环镇北路北侧厂区':'huanzhen','曹步 · 曹三工业大道厂区':'caosan','曹步 · 曹安南路东侧厂区':'caoan',
+  '乐丰花园':'lefeng','裕豪新村':'yuhao','首龙新村':'shoulong','新兴新村':'xinxing','万科金域国际':'jinyu','利和幸福华庭':'xingfu','保利和光尘樾':'poly','万科城':'vanke'}
 const homeStop=name=>residences[name]?.[0]||extraStops[name]
+const neighbours={'大信新都汇':'富都花园','富都花园':'大信新都汇','曹步片区':'大信新都汇','海洲片区':'海洲市场'}
+const nearButton=$('nearPlace')
+nearButton.onclick=()=>{
+  const other=points.find(p=>p.name===neighbours[selected?.name])
+  if(other&&isPresent(other))go(other)
+}
 function syncDetailButtons(){
+  const other=points.find(p=>p.name===neighbours[selected?.name])
+  nearButton.hidden=!other||!isPresent(other)
+  nearButton.textContent=other?'看'+other.name:''
   const home=homeStop(selected?.name)
   $('estateView').hidden=!home||aerial||d.year<2025
-  $('estateView').textContent=selected?.name==='灯都华庭'?'看别墅':selected?.approx?'看周边':'看小区'
+  $('estateView').textContent=selected?.name==='灯都华庭'?'看别墅':selected?.category==='厂区'||selected?.category==='工业区'?'看厂房':selected?.approx?'看周边':'看小区'
   diamondButton.hidden=aerial||selected?.name!=='时代广场'
   diamondButton.textContent=diamondDetail?'看全楼':'看钻石'
 }
@@ -343,6 +384,7 @@ $('estateView').onclick=()=>go(streetView)
 function clearSelection(){
   closeLanes()
   controls.minDistance=42
+  nearButton.hidden=true
   $('estateView').hidden=true
   avenue.close()
   diamondDetail=false;diamondButton.hidden=true
@@ -369,10 +411,16 @@ function go(p,auto=false){
   selected=p;syncDetailButtons()
   for(const [q,b] of buttons)b.setAttribute('aria-pressed',String(q===p))
   for(const [q,b] of pins)b.classList.toggle('hot',q===p)
-  $('place').hidden=false;$('title').textContent=displayName(p);$('desc').textContent=d.year<2025?'当前为 '+d.year+' 年街区推演。使用现有轮廓示意当期位置，建筑外观与历史名称可能有差异。':p.info
+  $('place').hidden=false;$('title').textContent=displayName(p);$('desc').textContent=p.name==='富都花园'&&d.year===2015?'按 2011 年地基和 2016 年楼群推演北片施工，进度和楼层为示意。':d.year<2025?'当前为 '+d.year+' 年街区推演。使用现有轮廓示意当期位置，建筑外观与历史名称可能有差异。':p.info
   $('matches').hidden=true;$('query').blur()
   const spacing={'时代广场':1.46,'华丰汇':2.04,'银泉广场':1.74,'万科金域国际':1.75}
   const dest={...p,dist:p.dist*(mq()&&p!==streetView?(spacing[p.name]||1.44):1)}
+  if(p.name==='富都花园'&&!aerial){
+    dest.z=-2014
+    dest.x=1325
+    dest.dist=mq()?966:744
+    dest.elev=mq()?.59:.64
+  }
   if(p.name==='华丰汇')dest.x=-298
   if(p.name==='时代广场'&&mq())dest.ty=33
   if(aerial){previousPose=dest;return fly({...dest,ty:0,elev:PI/2,yaw:0,dist:max(760,dest.dist)},1200)}
@@ -400,7 +448,7 @@ $('labels').onclick=()=>{labels=!labels;pressed('labels',labels);$('pinlayer').h
 function clean(){let b=document.body.classList.toggle('clean');$('back').hidden=!b}
 $('hide').onclick=$('back').onclick=clean
 let tour=[]
-const route=[15,16,17,2,7,1,0,13,14,5,4,3,10,8,9]
+const route=[15,16,17,2,7,1,0,13,14,5,4,3,10,21,8,points.findIndex(p=>p.name==='富都花园'),9]
 for(const name of ['万科城','海都广场']){
   const place=points.find(p=>p.name===name)
   if(place)route.push(place.i)
@@ -429,13 +477,15 @@ function find(){
   for(const b of $('filters').children)b.setAttribute('aria-pressed',String(b.textContent===group))
   let hits=allPoints.filter(p=>{
     if(!isPresent(p))return false
+    if(districtNames[group]&&p.district!==group)return false
     if(group==='商场'&&!['商场','市场'].includes(p.category))return false
     if(group==='楼盘'&&p.category!=='楼盘')return false
     if(group==='其他'&&['商场','市场','楼盘','道路'].includes(p.category))return false
     if(group==='道路'&&p.category!=='道路')return false
-    return [p.name,displayName(p),p.short,p.alias||'',p.category].some(s=>normalize(s).includes(str))
+    return [p.name,displayName(p),p.short,p.alias||'',p.district||'',p.category].some(s=>normalize(s).includes(str))
   })
-  if(str)hits.sort((a,b)=>Number(b.name===q.value)-Number(a.name===q.value))
+  const priority=p=>p.name===q.value?2:p.name===group+'片区'||p.short===q.value?1:0
+  if(str||districtNames[group])hits.sort((a,b)=>priority(b)-priority(a))
   for(const p of hits){
     const b=document.createElement('button'),label=document.createElement('span')
     label.textContent=displayName(p);b.append(label)
@@ -472,7 +522,10 @@ function aim(e){
   mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,cam)
 }
 function lookAtHouse(id,instant=false){
-  if(!Number.isInteger(id)||!d.build[id]||aerial||d.year<2025||bespoke.has(id)||!(d.timeline.build[id]&d.bit))return
+  if(!Number.isInteger(id)||!d.build[id]||aerial||d.year<2025)return
+  const site=replacements.get(id)
+  if(site&&site.first<=d.year)return go(points.find(p=>p.name===site.name))
+  if(isCustom(id,d.year)||!(d.timeline.build[id]&d.bit))return
   const b=profile(d,id),{form,floors}=b
   stopYears();cancel();clearSelection();view('')
   $('matches').hidden=true;$('query').blur()
@@ -493,7 +546,8 @@ stage.onclick=e=>{
   if(laneMeshes.size)return pickLane(e)
   aim(e);let hit=ray.intersectObjects(blocks,false)[0]
   if(!hit)return
-  const p=points.find(p=>p.name===hit.object.name)||points.find(p=>p.ring&&contains(p.ring,hit.point.x,hit.point.z))
+  const key=hit.object.name==='海洲 · 北海工业区'?'北海工业区':hit.object.name
+  const p=points.find(p=>p.name===key)||points.find(p=>isPresent(p)&&p.ring&&contains(p.ring,hit.point.x,hit.point.z))
   if(p&&isPresent(p))return go(p)
   const id=pickedHouse(hit)
   if(id!==undefined&&d.year>=2025)lookAtHouse(id)
@@ -541,7 +595,7 @@ function updatePins(p){
     let display=true
     let at=v.set(item.x,aerial?0:item.h+2,item.z).project(cam)
     let x=(at.x+1)*W*.5,y=(1-at.y)*H*.5-49,w=el.textContent.length*12+20
-    if(at.z>=1||at.z<0||x<w*.5+12||x>W-w*.5-12||y<(W<900?121:86)||y>H-(H<=650?115:200))display=false
+    if(!Number.isFinite(x+y)||at.z>=1||at.z<0||x<w*.5+12||x>W-w*.5-12||y<(W<900?121:86)||y>H-(H<=650?115:200))display=false
     if(x<(W<680?167:260)&&y<155)display=false
     if(y>H-437&&x>W-60-w*.5)display=false
     if(W>900&&x<155&&y>H-285)display=false
@@ -549,7 +603,7 @@ function updatePins(p){
     const limit=[0,2,8,9,10].includes(item.i)?Infinity:[1,3,4,5,15,16,17].includes(item.i)?9000:housing[item.name]||item.i===14?6100:
       ['商场','楼盘','市场'].includes(item.category)?3200:item.i<21?1900:1150
     if(item===streetView||item!==selected&&(p.dist>limit||p.dist<180||Math.hypot(item.x-p.x,item.z-p.z)>p.dist*1.1))display=false
-    if(selected&&selected!==item&&p.dist<770&&abs(x-W*.5)<min(W*.38,H*.29)&&abs(y-H*.5)<H*.23)display=false
+    if(selected&&selected!==item&&neighbours[selected.name]!==item.name&&p.dist<770&&abs(x-W*.5)<min(W*.38,H*.29)&&abs(y-H*.5)<H*.23)display=false
     if(used.some(([u,b,t])=>abs(x-u)<(w+t)*.5+8&&abs(y-b)<(W<680?49:55)))display=false
     el.hidden=!display
     if(display){used.push([x,y,w]);el.style.transform='translate3d('+round(x)+'px,'+round(y)+'px,0) translateX(-50%)'}
@@ -605,8 +659,8 @@ let aerial=endpoint.get('layer')==='satellite'
 const isPresent=p=>{
   if(p.category==='道路')return d.year>=2025||d.roadNames.has(p.name)
   if(p===streetView)return d.year>=2025
-  if(p.name==='海洲片区')return true
-  return d.year>=(homeYears[p.name]||shops[p.name]?.[3]||firstYear(p.name)||2025)
+  if(p.name==='海洲片区'||p.name==='曹步片区')return true
+  return d.year>=(p.first||homeYears[p.name]||shops[p.name]?.[3]||firstYear(p.name)||2025)
 }
 function displayName(p){
   if(p.name==='苏炳添体育馆'&&d.year<=2020)return '古镇体育馆'

@@ -1,3 +1,4 @@
+import {daxin} from './daxin.js'
 import {centre} from './centres.js'
 // The named shells start with OSM footprints. Roofs, bands, fenestration and
 // massing above podiums are interpretations of public exterior photographs.
@@ -6,6 +7,7 @@ const {sin,cos,PI}=Math
 const cream=0xead8bd,bronze=0xc68c58,white=0xe6e6db,dark=0x38566d,roof=0xd5dcd9,gold=0xffc570,glass=0x86b2c5
 export function landmarks(d,batch){
   for(const [id,[x,z,h,p]] of Object.entries(d.landmarks)){
+    if(id==='大信新都汇'&&d.year>=2025){daxin(batch,d.landmarks[id]);continue}
     if(['时代广场','银泉广场','华丰汇'].includes(id)){centre(id,d.landmarks[id],batch);continue}
     const solid=batch(id),windows=batch(id,'glass'),lamp=batch(id,'light'),wall=batch(id,'wall')
     const band=(y,t,c=gold,r=1.004,b=p,m=lamp)=>m===lamp?m.shell(scale(b,x,z,r),y,y+t,c):m.block(scale(b,x,z,r),y,y+t,c,c,true)

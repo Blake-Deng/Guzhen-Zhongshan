@@ -21,6 +21,7 @@ import {townAt} from './src/history.js'
 import {homeYears} from './src/homes.js'
 import {residences} from './src/estates.js'
 import {shops} from './src/retail.js'
+import {workshops} from './src/districts.js'
 const read=path=>JSON.parse(readFileSync(path,'utf8'))
 const raw=read('data/model.json')
 raw.timeline=read('data/history/timeline.json')
@@ -30,6 +31,7 @@ const d=townAt(raw,2026), output=[]
 d.lanes=[]
 const custom=new Set([...Object.keys(homeYears),...Object.keys(residences),'利和幸福华庭'])
 const landmarks=new Set([...Object.keys(d.landmarks),...Object.keys(shops)])
+const halls=new Set(workshops.map(s=>s.name))
 const ids=new WeakMap(d.build.map(([h,k,p],id)=>[p,id]))
 const out=(type,name,p,id=null)=>output.push([type,name,p,id])
 for(const p of d.pitches)out('pitch','运动场',p)
@@ -42,9 +44,9 @@ Mesh.prototype.shell=function(p,lo,hi) {
   const scaffold=custom.has(name)&&lo===.9&&hi===1.2
   if(!(lo<=2.0&&hi>=2.33 || scaffold))return
   if(name.startsWith('建筑 ')&&ids.has(p))return out('building',name,p,ids.get(p))
-  if(name.startsWith('影像补充'))return out('building',name,p)
+  if(name.startsWith('影像补充')||halls.has(name))return out('building',name,p)
   if(name.startsWith('广珠城际'))return out('rail',name,p)
-  if(['solid','wall','glass','backdrop','shopGlass'].includes(this.kind)) {
+  if(['solid','wall','glass','backdrop','shopGlass','village'].includes(this.kind)) {
     if(custom.has(name))out('custom',name,p)
     if(landmarks.has(name))out('landmark',name,p)
   }

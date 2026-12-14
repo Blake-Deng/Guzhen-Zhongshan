@@ -40,12 +40,20 @@ export const viewpoints=[
   ['lefeng','乐丰花园附近',-185,61,-51,-149,21,-138,65,46,'乐丰花园'],
   ['jinyu','万科金域国际',885,136,2232,1025,42,1993,62,46,'金域国际'],
   ['xingfu','利和幸福华庭',1783,127,2109,1650,76,1894,67,49,'幸福华庭'],
-  ['poly','保利和光尘樾',1328,128,827,1304,39,588,64,45,'保利和光']
+  ['poly','保利和光尘樾',1328,128,827,1304,39,588,64,45,'保利和光'],
+  ['fudu','富都花园',1487,122,-1926,1356,34,-2122,61,46],
+  ['daxinnorth','大信北侧住宅',1850,181,-2627,1700,37,-2926,64,48,'大信北侧'],
+  ['pondhomes','海洲万科城南侧民居',-833,53,-4094,-898,8,-4209,58,43,'临塘民居'],
+  ['weihomes','海洲魏氏宗祠周边民居',-1209,83,-5764,-1307,5,-5875,60,44,'祠堂周边'],
+  ['beihai','北海工业区',-2030,111,-5772,-2158,6,-5905,60,46,'北海'],
+  ['huanzhen','环镇北路北侧厂区',60,132,-5349,178,7,-5512,63,48,'环镇北路'],
+  ['caosan','曹三工业大道厂区',1857,95,-245,1717,7,-337,60,47,'曹三工业'],
+  ['caoan','曹安南路东侧厂区',2131,162,-1119,2277,11,-1319,63,48,'曹安南路']
 ]
 export function streetCamera(stage,cam,controls,icon,redraw,exit){
   const el=id=>document.getElementById(id)
   const panels=el('streetButtons'),play=el('playStreet'),places=el('districts')
-  const region=['中兴大道','灯都商圈','公园会展','城南沿江','曹步片区','海洲片区','灯都华庭','住宅小区','村居街巷','楼盘近景']
+  const region=['中兴大道','灯都商圈','公园会展','城南沿江','曹步片区','海洲片区','灯都华庭','住宅小区','村居街巷','楼盘近景','曹步与海洲住宅','海洲与曹步厂区']
   const count=viewpoints.length
   const pad=n=>String(n).padStart(2,'0')
   const pointers=new Map()
@@ -82,7 +90,7 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
     play.innerHTML=icon('play',16);play.setAttribute('aria-label','自动切换街景')
     play.title='自动切换街景';play.setAttribute('aria-pressed','false')
   }
-  for(const [i,label] of ['中兴','商圈','会展','城南','曹步','海洲','华庭','住宅','村居','楼盘'].entries()){
+  for(const [i,label] of ['中兴','商圈','会展','城南','曹步','海洲','华庭','住宅','村居','楼盘','街坊','厂区'].entries()){
     const btn=document.createElement('button')
     btn.textContent=label;btn.title=region[i];btn.dataset.region=i
     btn.onclick=()=>{pause();show(i*4)}

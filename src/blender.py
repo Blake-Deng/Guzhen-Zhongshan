@@ -86,7 +86,7 @@ def town_camera(scene, group, meshes):
 
 
 def setup_views(scene, meshes):
-    group = collection(scene, "02 · 五个机位")
+    group = collection(scene, "02 · 八个机位")
     focus = ground(113.1872, 22.6112, 50)
     core = camera(group, "01 · 灯都核心区", focus, (1280, -3890, 3290), 40)
     town = town_camera(scene, group, meshes)
@@ -94,9 +94,13 @@ def setup_views(scene, meshes):
     near = camera(group, "03 · 利和中心", tower, (-478, -653, 232), 42)
     villa = camera(group, "04 · 灯都华庭临水别墅", Vector((278, -1043, 5.55)), (-29, -14, 2.8), 31)
     islands = camera(group, "05 · 灯都华庭水岸全景", Vector((292, -1017, 0)), (89, -316, 203), 23)
+    fudu = camera(group, "06 · 曹二富都花园", Vector((1352, 2096, 22)), (-185, -471, 386), 31)
+    north = camera(group, "07 · 大信北侧住宅", Vector((1700, 2926, 37)), (170, -355, 194), 30)
+    village = camera(group, "08 · 海洲沿河民居", Vector((-1307, 5875, 5)), (128, -149, 102), 29)
+    cameras = (core, town, near, villa, islands, fudu, north, village)
     scene.frame_start = 1
-    scene.frame_end = 5
-    for frame, cam in enumerate((core, town, near, villa, islands), start=1):
+    scene.frame_end = len(cameras)
+    for frame, cam in enumerate(cameras, start=1):
         scene.timeline_markers.new(cam.name, frame=frame).camera = cam
     scene.frame_set(1)
     scene.camera = core
@@ -168,9 +172,9 @@ def convert():
     bpy.data.texts.new("使用说明").write(
         "灯都古镇 · 中山市古镇镇\n\n"
         "打开后可自由旋转、缩放和平移。视口使用材质预览，首次加载需编译着色器。\n"
-        "按小键盘 0 进入相机视图，再用左右方向键切换时间轴上的五个机位。\n"
+        "按小键盘 0 进入相机视图，再用左右方向键切换时间轴上的八个机位。\n"
         "第 1 帧看核心区，第 2 帧看全镇（北在左侧），第 3 帧看利和中心。\n"
-        "第 4、5 帧分别看灯都华庭临水别墅和水岸全景。\n"
+        "第 4、5 帧分别看灯都华庭临水别墅和水岸全景。第 6 至 8 帧看富都花园、大信北侧住宅、海洲沿河民居。\n"
         "按 F12 渲染当前机位。场景使用 Cycles 和独立日光，颜色与材质预览略有差异。\n\n"
         "场景以米为单位，X 朝东，Y 朝北，Z 向上。参考原点为东经 113.185°、北纬 22.620°。\n"
         "本模型供空间浏览，部分建筑高度、立面和地标细节经过估算或简化。\n"

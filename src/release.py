@@ -5,7 +5,7 @@ import re
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
 root = Path(__file__).resolve().parents[1]
-output = root.parent / "灯都古镇-V1.2-发布包.zip"
+output = root.parent / "灯都古镇-V1.3-发布包.zip"
 data = root / "data"
 
 # Distribute the map layers and their source notes, excluding build files,

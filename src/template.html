@@ -66,8 +66,8 @@ button[aria-pressed=true],#dock button[aria-pressed=true]{background:var(--activ
 .pin svg{color:var(--brand)}
 .pin:hover svg,.pin.hot svg{color:white}
 #place{bottom:105px;left:50%;width:min(370px,86vw);transform:translateX(-50%);padding:15px 44px 15px 18px}
-#placeHeading{display:flex;align-items:center;gap:10px}
-#estateView,#diamondView{padding:5px 10px;border-radius:8px;background:var(--active);color:var(--high);font-size:12px}
+#placeHeading{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#estateView,#diamondView,#nearPlace{padding:5px 10px;border-radius:8px;background:var(--active);color:var(--high);font-size:12px}
 #place b{display:block;letter-spacing:.5px;font-size:16px;line-height:1.4}
 #place p{font-size:12px;color:var(--sub);line-height:1.7;margin:4px 0 0}
 #place .x,dialog .x{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:8px}
@@ -108,7 +108,7 @@ button,input,#dock button{font-size:14px}dialog p{font-size:15px}#brand small,#f
 #dock>*{flex:none}
 #matches{width:min(315px,calc(100vw - 24px));max-height:none;overflow:hidden;padding:7px}
 #filters{display:flex;padding-bottom:6px;border-bottom:1px solid var(--thin);gap:3px}
-#filters button{justify-content:center;font-size:13px;padding:0 6px;height:34px}
+#filters button{transition:none;flex:1;justify-content:center;font-size:13px;padding:0 3px;height:34px;white-space:nowrap}
 #resultList{max-height:min(390px,48dvh);overflow-y:auto;overscroll-behavior:contain;margin-top:3px}
 #resultList button{height:41px;text-align:left}
 #resultList button span{overflow:hidden;text-overflow:ellipsis}
@@ -130,7 +130,7 @@ button,input,#dock button{font-size:14px}dialog p{font-size:15px}#brand small,#f
  #resultList{max-height:min(43dvh,330px)}
 }
 @media(max-width:374px){#find{padding:0 6px}#find input{font-size:11px}#view button{padding:0 5px}#dock button{padding:0 6px}}
-@media(max-width:350px){#brand small{font-size:8px}#lighting button{padding:0 6px}#filters button{padding:0 4px}}
+@media(max-width:350px){#brand small{font-size:8px}#lighting button{padding:0 6px}#filters button{padding:0 1px;font-size:12px}}
 @media(max-height:610px){#side{bottom:100px}#resultList{max-height:calc(100dvh - 187px)}}
 /* Keep the year controls reachable without covering the selected site. */
 #history{bottom:102px;width:min(548px,calc(100% - 28px));left:50%;transform:translateX(-50%);padding:8px 10px;z-index:2}
@@ -246,7 +246,7 @@ button:disabled{opacity:.48;cursor:default}
 @media(max-width:550px){#districts button{height:31px;font-size:13px}#streetButtons button{padding:0;font-size:clamp(10px,3.1vw,13px)}}
 @media(max-height:525px){#districts{padding:2px 3px}#districts button{height:28px}#streetControls{bottom:20px}#walk::before{height:123px}#streetTabs button{height:34px}}
 @media(max-width:500px){#districts{gap:1px;padding-inline:3px}#districts button{font-size:clamp(11px,3.13vw,13px);letter-spacing:0}}
-@media(max-width:355px){#districts{display:grid;grid-template-columns:repeat(5,1fr)}#districts button{height:27px}}
+@media(max-width:470px){#districts{display:grid;grid-template-columns:repeat(6,1fr)}#districts button{height:27px}}
 /* In road comparison mode the timeline expands into the space used by the tour. */
 .onLanes #dock{display:none}
 .onLanes #history{bottom:37px}
@@ -307,7 +307,7 @@ button:disabled{opacity:.48;cursor:default}
 <span class="mark"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M16 3v3M11 7h10M7 22h18M11 25h10M16 25v4M12 8Q4 13 6 19M20 8q8 5 6 11M15 8q-5 5-4 11M17 8q5 5 4 11M16 11v8"/></svg></span>
 <span><b>灯都古镇</b><small>中山 · GUZHEN 3D</small></span></button>
 <div id="searchBox"><div id="find" class="panel"><i data-ic="search"></i><input id="query" placeholder="搜商场、楼盘、道路" aria-label="搜商场、楼盘、道路" autocomplete="off"><span>/</span></div><div class="panel" id="matches" hidden>
-<nav id="filters" aria-label="地点分类"><button>全部</button><button>商场</button><button>楼盘</button><button>其他</button><button>道路</button></nav>
+<nav id="filters" aria-label="地点分类"><button>全部</button><button>商场</button><button>楼盘</button><button>其他</button><button>道路</button><button>海洲</button><button>曹步</button></nav>
 <div id="resultList"></div></div></div>
 <div class="panel" id="view"><button id="home" aria-pressed="true"><i data-ic="cube"></i>核心区</button><button id="all"><i data-ic="extent"></i>全镇</button><button id="plan"><i data-ic="map"></i>俯视</button></div>
 <div class="panel" id="lighting"><button id="day" aria-pressed="true"><i data-ic="sun"></i>日景</button><button id="night"><i data-ic="moon"></i>夜景</button><div class="split"></div><button id="about" title="操作与数据来源" aria-label="操作与数据来源"><i data-ic="info"></i></button></div>
@@ -317,7 +317,7 @@ button:disabled{opacity:.48;cursor:default}
 <div class="panel"><button id="labels" title="地标标注" aria-label="地标标注" aria-pressed="true"><i data-ic="pin"></i></button><button id="hide" title="纯净视图 H" aria-label="纯净视图"><i data-ic="screen"></i></button></div>
 <div class="panel"><button id="plus" title="放大" aria-label="放大"><i data-ic="plus"></i></button><button id="minus" title="缩小" aria-label="缩小"><i data-ic="minus"></i></button></div>
 </div>
-<div class="panel" id="place" hidden aria-live="polite"><div id="placeHeading"><b id="title"></b><button id="estateView" hidden>看小区</button><button id="diamondView" hidden>看钻石</button></div><p id="desc"></p><button class="x" id="closePlace" aria-label="收起"><i data-ic="x"></i></button><span id="tick" hidden></span></div>
+<div class="panel" id="place" hidden aria-live="polite"><div id="placeHeading"><b id="title"></b><button id="estateView" hidden>看小区</button><button id="nearPlace" hidden></button><button id="diamondView" hidden>看钻石</button></div><p id="desc"></p><button class="x" id="closePlace" aria-label="收起"><i data-ic="x"></i></button><span id="tick" hidden></span></div>
 <div class="panel" id="dock"><button id="tour"><i data-ic="play"></i>自动漫游</button><div class="split"></div></div>
 <section class="panel" id="history" aria-label="古镇变迁">
 <div id="chronobar">
@@ -353,14 +353,14 @@ button:disabled{opacity:.48;cursor:default}
 <p>在 2026 年三维图中点「路网」，选择「村巷」「厂区」或「小区」俯视示例。拖动平移，用「原路」「补绘」在同一位置对照。青绿色表示本版补绘的支路。点线段可查看编号、估宽及推断依据，点「定位链接」可打开该段的独立网址。点「收起」恢复普通路面颜色。</p>
 <p>补绘以 Li 等人的 <a href="https://doi.org/10.5281/zenodo.7709281" target="_blank" rel="noopener">SinoLC-1 华南（CC BY 4.0）</a> 1 米级 AI 地表分类为线索，结合建筑轮廓与 2026 年 Sentinel-2 影像推断。古镇范围内的分类底图主要拍摄于 2018 年，南侧小部分为 2021 年。道路位置、宽度和连通情况均为估绘，无法确认开通年份、门禁或通行权，不能用于导航。</p>
 <h3>全镇街景</h3>
-<p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 40 个视角。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
+<p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 48 个视角。点「街坊」看富都花园、大信北侧住宅和海洲村屋，点「厂区」看北海、环镇北路、曹三和曹安南路。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
 <p>两年共用街区细节。住宅按公开轮廓及屋顶布局估建，水岸、层数、门窗和庭院均为示意。商场立面参考公开资料估建，未核实的店铺按品类示意，灯箱为自行设计。灯光、车流与车牌均为模拟。</p>
 <h3>2000 至 2026 年的古镇</h3>
 <p>点年份可在同一机位看变化。点播放依次切换七个年份，点「卫星图」对照当期遥感影像。点「水塘」依次定位十处水面变化区域，建议比较 2020、2025 和 2026 年。水面减少也可能源于排水、季节或覆盖物，未逐塘确认填平。</p>
 <p>历史三维图是分期推演。根据聚落范围与卫星信号筛选现存轮廓，早期楼高、街巷和建筑外形仅示意，无法还原每一栋已拆旧房。标签按资料首次可辨的档位显示，部分使用现名。2026 年的大屋面为影像估测。</p>
 <p>2000 至 2015 年采用 USGS Landsat（30 米，2010 年多期补云）。2020 至 2026 年含经处理的 Copernicus Sentinel-2 影像（可见光 10 米）。聚落参考 <a target="_blank" href="https://geoservice.dlr.de/catalogue/srv/metadata/42a7aba1-bb5f-4eb6-9244-5b64ee6a5f81">DLR World Settlement Footprint Evolution</a>（1985–2015，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。各期沿用同一镇界。Contains modified Copernicus Sentinel data (2020, 2025, 2026). 季节、传感器和分辨率差异会影响观察。</p>
 <h3>如何探索</h3>
-<p>点击搜索框可按商场、楼盘等分类浏览，标注会随缩放自动避让。点击地标可飞到近景，点普通楼房可看近景，在附近拖动就能查看门窗、阳台和屋顶。双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
+<p>点击搜索框可按商场、楼盘分类，也可以点「海洲」或「曹步」浏览当地的村落、工业区和住宅。标注会随缩放自动避让。点击地标可飞到近景，点普通楼房可看近景，在附近拖动就能查看门窗、阳台和屋顶。双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
 <p>按 / 搜索，按 H 隐藏界面，按 Esc 结束漫游。点指南针恢复朝北。</p>
 <h3>模型说明</h3>
 <p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，住宅排布、玻璃反射、招牌和车流均为示意。地图仅收录有资料可定位的部分地点，标有“附近”的地点按站名或地址近似定位。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
