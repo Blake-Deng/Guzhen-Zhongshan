@@ -1,6 +1,7 @@
 """Build a static site with a separate download for the derivative map data."""
 from io import BytesIO
 from pathlib import Path
+import os
 import re
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
 
@@ -29,10 +30,27 @@ marker = "<!--RELEASE_DATA-->"
 if html.count(marker) != 1:
     raise ValueError("Missing release download slot in index.html")
 repo = "https://github.com/Blake-Deng/Guzhen-Zhongshan"
+# Only public account handles go into the page. No git names or email addresses.
+accounts = {"Blake-Deng"}
+roster = os.getenv("MAP_CONTRIBUTORS")
+if roster and Path(roster).is_file():
+    for handle in Path(roster).read_text(encoding="utf-8").splitlines():
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", handle) and handle != "web-flow":
+            accounts.add(handle)
+profiles = " · ".join(
+    f'<a href="https://github.com/{name}" target="_blank" rel="noopener">@{name}</a>'
+    for name in sorted(accounts, key=str.casefold)
+)
 link = (
     '<p><a href="guzhen-data.zip" download>下载地图数据、来源说明与许可</a>（ZIP）</p>'
     f'<p><a href="{repo}" target="_blank" rel="noopener">GitHub 源码</a> · '
-    f'<a href="{repo}/issues/new" target="_blank" rel="noopener">提交地图纠错</a></p>'
+    f'<a href="{repo}/issues/new?template=map-correction.md" target="_blank" rel="noopener">提交地图纠错</a></p>'
+    f'<p><a href="{repo}/discussions" target="_blank" rel="noopener">街坊讨论区</a> · '
+    f'<a href="{repo}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">参与共建</a></p>'
+    '<details id="contributors"><summary>地图贡献者</summary>'
+    f'<p style="overflow-wrap:anywhere">{profiles}</p>'
+    f'<p><a href="{repo}/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener">共建者名单与署名</a> · '
+    f'<a href="{repo}/graphs/contributors" target="_blank" rel="noopener">GitHub 贡献记录</a></p></details>'
 )
 page = html.replace(marker, link).encode("utf-8")
 docs = root / "docs"

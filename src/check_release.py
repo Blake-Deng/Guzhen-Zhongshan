@@ -1,0 +1,44 @@
+"""Check the new map, its embedded model and the public data ZIP."""
+import base64
+import gzip
+import json
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+root = Path(__file__).resolve().parents[1]
+site = root / "docs"
+page = (site / "index.html").read_text(encoding="utf-8")
+offline = (root / "dist/index.html").read_text(encoding="utf-8")
+
+for text in (page, offline):
+    for marker in ("/*BUNDLE*/", "<!--DATA_LICENSE-->"):
+        if marker in text:
+            raise ValueError(f"Unresolved template marker {marker}")
+    match = re.search(r'const PACK="([^"]+)"', text)
+    if not match:
+        raise ValueError("Missing embedded model")
+    scene = json.loads(gzip.decompress(base64.b64decode(match[1], validate=True)))
+    if not scene["build"] or not scene["timeline"]["frames"]:
+        raise ValueError("Missing buildings or historical layers")
+
+if "<!--RELEASE_DATA-->" in page:
+    raise ValueError("Missing published download links")
+for link in ('href="guzhen-data.zip"', '/discussions"', '/CONTRIBUTORS.md"', 'id="contributors"'):
+    if link not in page:
+        raise ValueError(f"Missing community or data link {link}")
+
+with ZipFile(site / "guzhen-data.zip") as archive:
+    corrupt = archive.testzip()
+    if corrupt:
+        raise ValueError(f"Corrupt ZIP member {corrupt}")
+    required = {"LICENSE", "SOURCES.md", "THIRDPARTY.txt", "data/model.json",
+                "data/history/timeline.json", "data/lanes.json", "data/district-places.json"}
+    required.update(f"data/history/{year}.webp" for year in scene["timeline"]["frames"])
+    missing = required.difference(archive.namelist())
+    if missing:
+        raise ValueError(f"Missing ZIP members {sorted(missing)}")
+    for name in archive.namelist():
+        if name.endswith((".json", ".geojson", ".webp")) and archive.read(name) != (root / name).read_bytes():
+            raise ValueError(f"Stale data in ZIP: {name}")
+    print(f"Map and offline HTML verified. ZIP contains {len(archive.namelist())} files.")
