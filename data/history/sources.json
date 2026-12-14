@@ -1,0 +1,46 @@
+{
+  "2000": [
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LE07_L2SP_122044_20001016_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326"
+  ],
+  "2005": [
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LT05_L2SP_122044_20051123_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326"
+  ],
+  "2010": [
+    "First valid (QA_PIXEL & 63 == 0), prioritizing scenes in this order. If none, retain original September scene.",
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LT05_L2SP_122044_20100918_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326",
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LT05_L2SP_122044_20100801_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326",
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LT05_L2SP_122044_20100326_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326"
+  ],
+  "2015": [
+    "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/113.14,22.55,113.23,22.69/309x517.tif?collection=landsat-c2-l2&item=LC08_L2SP_122044_20151018_02_T1&assets=red&assets=green&assets=blue&assets=nir08&assets=swir16&assets=swir22&assets=qa_pixel&return_mask=false&dst_crs=EPSG:4326"
+  ],
+  "2020": {
+    "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2020/12/S2A_49QGF_20201205_1_L2A/B03.tif",
+    "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2020/12/S2A_49QGF_20201205_1_L2A/B04.tif",
+    "nir": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2020/12/S2A_49QGF_20201205_1_L2A/B08.tif",
+    "swir16": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2020/12/S2A_49QGF_20201205_1_L2A/B11.tif",
+    "visual": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2020/12/S2A_49QGF_20201205_1_L2A/TCI.tif"
+  },
+  "2025": {
+    "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2025/11/S2C_49QGF_20251129_0_L2A/B03.tif",
+    "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2025/11/S2C_49QGF_20251129_0_L2A/B04.tif",
+    "nir": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2025/11/S2C_49QGF_20251129_0_L2A/B08.tif",
+    "swir16": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2025/11/S2C_49QGF_20251129_0_L2A/B11.tif",
+    "visual": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2025/11/S2C_49QGF_20251129_0_L2A/TCI.tif"
+  },
+  "2026": {
+    "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/11/S2B_49QGF_20261129_0_L2A/B03.tif",
+    "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/11/S2B_49QGF_20261129_0_L2A/B04.tif",
+    "nir": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/11/S2B_49QGF_20261129_0_L2A/B08.tif",
+    "swir16": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/11/S2B_49QGF_20261129_0_L2A/B11.tif",
+    "visual": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/11/S2B_49QGF_20261129_0_L2A/TCI.tif"
+  },
+  "202610": {
+    "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/10/S2A_49QGF_20261007_0_L2A/B03.tif",
+    "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/10/S2A_49QGF_20261007_0_L2A/B04.tif",
+    "nir": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/10/S2A_49QGF_20261007_0_L2A/B08.tif",
+    "swir16": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/10/S2A_49QGF_20261007_0_L2A/B11.tif",
+    "visual": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/49/Q/GF/2026/10/S2A_49QGF_20261007_0_L2A/TCI.tif"
+  },
+  "WSF": "https://download.geoservice.dlr.de/WSF_EVO/files/WSFevolution_v1_112_22.tif"
+}

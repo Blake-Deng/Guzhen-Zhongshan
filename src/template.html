@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>灯都古镇 · 中山市古镇镇三维漫游</title>
+<link rel="icon" href="data:,">
+<title>灯都古镇 · 三维地图与街景 | 2000–2026</title>
+<meta name="description" content="沿中兴大道逛灯饰商圈，从古镇站到曹步、海洲，切换日夜和七个年份，探索广东中山古镇的三维街区。">
 <style>
 *{box-sizing:border-box}
 :root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color-scheme:light;--ink:#203b42;--sub:#577179;--ui:rgba(254,254,250,.94);--thin:#1438471c;--shadow:0 7px 22px #16343a20,0 1px 3px #142d3d1a;--brand:#d45831;--active:#203d43;--high:#fff;--margin:24px}
@@ -16,7 +18,7 @@ button:hover{background-color:var(--thin)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 [hidden]{display:none!important}
 .noselect{user-select:none;-webkit-user-select:none}
-#stage{position:absolute;inset:0;display:block;outline:none;touch-action:none;cursor:grab}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
 .panel{position:absolute;background:var(--ui);border:1px solid var(--thin);box-shadow:var(--shadow);border-radius:15px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #brand{top:var(--margin);left:var(--margin);padding:12px 16px 12px 13px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left}
@@ -64,6 +66,8 @@ button[aria-pressed=true],#dock button[aria-pressed=true]{background:var(--activ
 .pin svg{color:var(--brand)}
 .pin:hover svg,.pin.hot svg{color:white}
 #place{bottom:105px;left:50%;width:min(370px,86vw);transform:translateX(-50%);padding:15px 44px 15px 18px}
+#placeHeading{display:flex;align-items:center;gap:10px}
+#estateView,#diamondView{padding:5px 10px;border-radius:8px;background:var(--active);color:var(--high);font-size:12px}
 #place b{display:block;letter-spacing:.5px;font-size:16px;line-height:1.4}
 #place p{font-size:12px;color:var(--sub);line-height:1.7;margin:4px 0 0}
 #place .x,dialog .x{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:8px}
@@ -100,16 +104,170 @@ a{color:var(--brand);text-underline-offset:3px}
 #still{width:100%;height:70%;object-fit:contain}#fallback nav{display:flex;justify-content:center;gap:8px}#fallback button{background:white;border-radius:7px;padding:9px}
 button,input,#dock button{font-size:14px}dialog p{font-size:15px}#brand small,#foot,#help,#mini span{font-size:12px}
 @media(max-width:730px){#brand small{font-size:10px}#foot{font-size:10px}#view button,#lighting button{font-size:12px}#dock button{font-size:13px}}
+#dock{max-width:calc(100% - 328px);overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+#dock>*{flex:none}
+#matches{width:min(315px,calc(100vw - 24px));max-height:none;overflow:hidden;padding:7px}
+#filters{display:flex;padding-bottom:6px;border-bottom:1px solid var(--thin);gap:3px}
+#filters button{justify-content:center;font-size:13px;padding:0 6px;height:34px}
+#resultList{max-height:min(390px,48dvh);overflow-y:auto;overscroll-behavior:contain;margin-top:3px}
+#resultList button{height:41px;text-align:left}
+#resultList button span{overflow:hidden;text-overflow:ellipsis}
+#resultList small{flex:none;font-size:12px}
+.pin[data-kind="楼盘"]{--brand:#238772}
+.pin[data-kind="商场"],.pin[data-kind="市场"]{--brand:#c75225}
+.pin:not(.hot):not(:hover)[data-kind="楼盘"]{border-left:3px solid #21816d}
+.pin:not(.hot):not(:hover)[data-kind="商场"]{border-left:3px solid #d45831}
+.pin.hot[data-kind="楼盘"],.pin[data-kind="楼盘"]:hover{background:#196e64}
+@media(max-width:900px){#dock{max-width:calc(100% - 24px)}}
+@media(max-width:680px){
+ #find:focus-within{width:min(310px,calc(100vw - 24px))}
+ #find:focus-within input{font-size:16px}
+ #find input{font-size:12px}
+ #side{bottom:200px}
+ #place p{font-size:12px}
+ #dock #tour{padding:0 9px}
+ #dock button{padding:0 8px}
+ #resultList{max-height:min(43dvh,330px)}
+}
+@media(max-width:374px){#find{padding:0 6px}#find input{font-size:11px}#view button{padding:0 5px}#dock button{padding:0 6px}}
+@media(max-width:350px){#brand small{font-size:8px}#lighting button{padding:0 6px}#filters button{padding:0 4px}}
+@media(max-height:610px){#side{bottom:100px}#resultList{max-height:calc(100dvh - 187px)}}
+/* Keep the year controls reachable without covering the selected site. */
+#history{bottom:102px;width:min(548px,calc(100% - 28px));left:50%;transform:translateX(-50%);padding:8px 10px;z-index:2}
+#chronobar,#years{display:flex;align-items:center;gap:4px}
+#chronobar{justify-content:space-between;margin-bottom:6px}
+#chronobar button{border-radius:8px;font-weight:600;font-size:12px;padding:0 10px;height:30px;background:var(--thin)}
+#chronobar button[aria-pressed=true]{background:var(--active);color:var(--high)}
+#chronobar #cycle{min-width:31px;padding:0 6px}
+#date{color:var(--sub);font-size:12px;flex:1;white-space:nowrap;padding-left:5px;font-variant-numeric:tabular-nums}
+#years{position:relative;gap:3px;border-top:1px solid var(--thin);padding-top:6px}
+#years button{height:34px;font-size:14px;flex:1;border-radius:8px;font-weight:600;font-variant-numeric:tabular-nums}
+#years button[aria-pressed=true]{background:#bd4324;color:white}
+#years button[aria-pressed=true]:hover{background:#a8391d}
+#place{bottom:211px}
+#years button.suggest:not([aria-pressed=true]){box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--ink)}
+#stops button{display:flex;justify-content:space-between;width:100%;font-size:14px;border-top:1px solid var(--thin);padding:12px 0;text-align:left;white-space:normal}
+#stops button:hover{color:var(--brand)}
+#stops span{white-space:nowrap;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#changesList p{font-size:13px;color:var(--sub);margin-bottom:14px}
+#changesList{padding:22px}
+button:disabled{opacity:.48;cursor:default}
+@media(min-height:651px){#ui:has(#aerial[aria-pressed=true]) #history{bottom:33px}#ui:has(#aerial[aria-pressed=true]) #place{bottom:140px}}
+#dock{min-height:52px}
+#dock button[hidden]+.split{display:none}
+#view,#lighting,#brand{z-index:1}
+#foot{font-size:10px}
+#fallback nav{flex-wrap:wrap}
+#fallback{overflow:auto}
+#fallback #stillYears{margin:6px auto;gap:4px}
+#fallback #stillYears button{padding:7px;font-size:12px}
+#fallback nav button[aria-pressed=true]{background:#203d43;color:white}
+#fallback #still{height:64%;display:block;margin:auto;width:100%}
+@media(max-width:900px){#history{bottom:96px;width:min(515px,calc(100vw - 132px))}#place{bottom:204px}}
+@media(max-width:680px){
+ #history{bottom:88px;width:calc(100% - 22px);padding:6px 7px}
+ #chronobar{margin-bottom:4px}
+ #chronobar button{font-size:12px;padding:0 7px}
+ #years{gap:1px;padding-top:4px}
+ #years button{font-size:13px;height:33px}
+ #date{font-size:11px;padding-left:2px}
+ #place{bottom:182px;width:calc(100vw - 24px);padding:10px 40px 10px 13px}
+ #place b{font-size:14px}
+ #place p{font-size:11px;line-height:1.5}
+ #side{bottom:185px}
+ body:has(#place:not([hidden])) #side{bottom:273px}
+ #foot{font-size:9px}
+}
+@media(max-width:369px){#date{font-size:10px}#chronobar button{font-size:11px;padding:0 4px}#chronobar{gap:2px}#years button{font-size:12px}}
+@media(max-height:650px){
+ #history{bottom:24px;width:min(458px,calc(100vw - 24px))}
+ #dock{display:none}
+ #side,body:has(#place:not([hidden])) #side{bottom:125px;flex-direction:row;gap:3px}
+ #side .panel{flex-direction:row;gap:0}
+ #side button{height:30px;width:30px}
+ #side #compass{display:none}
+ #place{bottom:126px;width:auto;left:12px;transform:none;max-width:45vw;padding:8px 38px 8px 12px}
+ #place .x{top:4px}
+ #place p{display:none}
+ #place b{font-size:13px}
+ #mini{display:none}
+}
+@media(max-width:374px){
+ #foot{font-size:8px;gap:4px;white-space:nowrap}
+ #metric,#scale{flex:none}
+}
+@media(max-width:350px){#foot #scale,#foot #metric{display:none}}
+@media(max-width:490px) and (max-height:650px){
+ #side,body:has(#place:not([hidden])) #side{bottom:119px}
+ #place{bottom:159px;max-width:calc(100vw - 24px)}
+}
+#walk{display:none}
+.onStreet #walk{display:block}
+.onStreet #pinlayer,.onStreet #ui>:not(#walk):not(#lighting):not(#foot),.onStreet #scale,.onStreet #metric{display:none}
+.onStreet #stage{cursor:grab}
+.onStreet #foot{bottom:max(5px,env(safe-area-inset-bottom));right:0;color:#f1f4f5bd;text-shadow:0 1px 4px #05111d;width:100%;justify-content:center;font-size:10px}
+#leaveStreet{top:var(--margin);left:var(--margin);height:47px;gap:8px;padding:0 16px;font-size:14px;font-weight:600;z-index:2}
+#leaveStreet svg{height:17px;width:17px}
+#walk::before{content:"";position:absolute;inset:auto 0 0;height:210px;pointer-events:none;background:linear-gradient(0deg,rgba(5,14,20,.84),rgba(7,17,24,.46) 44%,transparent)}
+#streetControls{position:absolute;left:50%;transform:translateX(-50%);width:min(526px,calc(100vw - 28px));bottom:calc(28px + env(safe-area-inset-bottom));color:#fff}
+#streetNow{display:flex;align-items:flex-end;justify-content:space-between;margin:0 5px 13px;text-shadow:0 1px 7px #07121caa}
+#streetNow b{font-size:24px;display:block;letter-spacing:1.2px;line-height:1.25}
+#streetNow small{display:flex;align-items:center;gap:5px;font-weight:550;font-size:12px;letter-spacing:1.6px;margin-bottom:6px}
+#streetNow small svg{width:15px;height:15px;color:#ffca87}
+#streetIndex{font-size:12px;letter-spacing:1.5px;font-variant-numeric:tabular-nums;padding-bottom:2px}
+#streetTabs{display:flex;align-items:center;gap:6px;background:#16262eee;box-shadow:0 6px 18px #0002;border:1px solid #f7f9ff30;padding:6px;border-radius:16px;backdrop-filter:blur(12px)}
+#streetButtons{flex:1;display:flex;align-items:center;gap:2px}
+#streetTabs button{border-radius:10px;font-size:14px;font-weight:550;color:#fff;height:39px;flex:1}
+#streetButtons button[aria-pressed=true]{color:#182e34;background:#ffe0ae}
+#streetTabs #playStreet{flex:none;width:39px;background:#ffffff21}
+#streetTabs #playStreet:hover{background:#ffffff45}
+#streetTabs button:active{transform:scale(.97)}
+@media(max-width:550px){
+ #streetTabs button{font-size:12px;min-width:0;height:37px}
+ #streetTabs #playStreet{width:32px}
+ #streetButtons button[data-stop=plaza]{flex:1.23}
+ #streetTabs{gap:4px;padding:5px}
+ #streetNow b{font-size:22px}
+ #leaveStreet{height:43px;padding:0 12px;font-size:13px}
+ .onStreet #foot{font-size:9px}
+}
+@media(max-width:365px){#streetControls{width:calc(100vw - 14px)}#streetTabs button{font-size:11px}}
+@media(max-height:525px){#streetNow{display:none}#walk::before{height:100px}}
+#districts{display:flex;align-items:center;gap:4px;padding:4px 5px 6px;border-radius:16px 16px 0 0;background:rgba(14,31,41,.86);border:1px solid #ffffff26;border-bottom:none;backdrop-filter:blur(15px)}
+#districts button{height:34px;flex:1;color:#dfebee;font-size:14px;border-radius:10px;letter-spacing:1px;position:relative}
+#districts button[aria-pressed=true]{color:#ffda9b;background:#ffdb9d13;font-weight:700}
+#districts button[aria-pressed=true]::after{content:"";position:absolute;height:2px;border-radius:1px;background:#ffc46e;width:20px;bottom:0}
+#streetTabs{border-radius:0 0 15px 15px}
+#walk::before{height:262px}
+#streetButtons button{flex:1;max-width:100%;transition:none}
+#streetButtons button[data-stop=plaza]{flex:1.24}
+#dock .visit{color:var(--ink);background:var(--thin);font-weight:650}
+#streetNow{margin-bottom:10px}
+@media(max-width:550px){#districts button{height:31px;font-size:13px}#streetButtons button{padding:0;font-size:clamp(10px,3.1vw,13px)}}
+@media(max-height:525px){#districts{padding:2px 3px}#districts button{height:28px}#streetControls{bottom:20px}#walk::before{height:123px}#streetTabs button{height:34px}}
+@media(max-width:500px){#districts{gap:1px;padding-inline:3px}#districts button{font-size:clamp(11px,3.13vw,13px);letter-spacing:0}}
+@media(max-width:355px){#districts{display:grid;grid-template-columns:repeat(5,1fr)}#districts button{height:27px}}
 </style>
 </head>
 <body class="noselect">
 <canvas id="stage" aria-label="中山市古镇镇三维模型"></canvas>
 <div id="pinlayer"></div>
 <div id="ui">
+<section id="walk" aria-label="全镇街景">
+  <button id="leaveStreet" class="panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 5-7 7 7 7M6 12h15"/></svg>返回地图</button>
+  <div id="streetControls">
+    <div id="streetNow"><div><small><i data-ic="pin"></i><span id="districtLabel"></span></small><b id="streetTitle" aria-live="polite">星光联盟</b></div><span id="streetIndex"></span></div>
+    <nav id="districts" aria-label="街景分区"></nav>
+    <div id="streetTabs"><button id="playStreet"></button><nav id="streetButtons" aria-label="选择街景"></nav></div>
+  </div>
+</section>
+
 <button id="brand" class="panel" title="返回初始视角">
 <span class="mark"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M16 3v3M11 7h10M7 22h18M11 25h10M16 25v4M12 8Q4 13 6 19M20 8q8 5 6 11M15 8q-5 5-4 11M17 8q5 5 4 11M16 11v8"/></svg></span>
 <span><b>灯都古镇</b><small>中山 · GUZHEN 3D</small></span></button>
-<div id="searchBox"><div id="find" class="panel"><i data-ic="search"></i><input id="query" placeholder="搜索地标或道路" aria-label="搜索地标或道路" autocomplete="off"><span>/</span></div><div class="panel" id="matches" hidden></div></div>
+<div id="searchBox"><div id="find" class="panel"><i data-ic="search"></i><input id="query" placeholder="搜商场、楼盘、道路" aria-label="搜商场、楼盘、道路" autocomplete="off"><span>/</span></div><div class="panel" id="matches" hidden>
+<nav id="filters" aria-label="地点分类"><button>全部</button><button>商场</button><button>楼盘</button><button>其他</button><button>道路</button></nav>
+<div id="resultList"></div></div></div>
 <div class="panel" id="view"><button id="home" aria-pressed="true"><i data-ic="cube"></i>核心区</button><button id="all"><i data-ic="extent"></i>全镇</button><button id="plan"><i data-ic="map"></i>俯视</button></div>
 <div class="panel" id="lighting"><button id="day" aria-pressed="true"><i data-ic="sun"></i>日景</button><button id="night"><i data-ic="moon"></i>夜景</button><div class="split"></div><button id="about" title="操作与数据来源" aria-label="操作与数据来源"><i data-ic="info"></i></button></div>
 <div class="panel" id="mini"><canvas id="map" width="297" height="483" aria-label="全镇定位图，单击切换区域"></canvas><span>古镇镇</span></div>
@@ -118,22 +276,46 @@ button,input,#dock button{font-size:14px}dialog p{font-size:15px}#brand small,#f
 <div class="panel"><button id="labels" title="地标标注" aria-label="地标标注" aria-pressed="true"><i data-ic="pin"></i></button><button id="hide" title="纯净视图 H" aria-label="纯净视图"><i data-ic="screen"></i></button></div>
 <div class="panel"><button id="plus" title="放大" aria-label="放大"><i data-ic="plus"></i></button><button id="minus" title="缩小" aria-label="缩小"><i data-ic="minus"></i></button></div>
 </div>
-<div class="panel" id="place" hidden aria-live="polite"><b id="title"></b><p id="desc"></p><button class="x" id="closePlace" aria-label="收起"><i data-ic="x"></i></button><span id="tick" hidden></span></div>
+<div class="panel" id="place" hidden aria-live="polite"><div id="placeHeading"><b id="title"></b><button id="estateView" hidden>看小区</button><button id="diamondView" hidden>看钻石</button></div><p id="desc"></p><button class="x" id="closePlace" aria-label="收起"><i data-ic="x"></i></button><span id="tick" hidden></span></div>
 <div class="panel" id="dock"><button id="tour"><i data-ic="play"></i>自动漫游</button><div class="split"></div></div>
+<section class="panel" id="history" aria-label="古镇变迁">
+<div id="chronobar">
+<button id="cycle" title="按年份播放" aria-label="按年份播放"><i data-ic="play"></i></button>
+<span id="date" aria-live="polite"></span>
+<button id="changes" aria-haspopup="dialog">看变化</button>
+<button id="pond" title="逐处查看水面变化">水塘</button>
+<button id="aerial" aria-pressed="false">卫星图</button>
+</div>
+<nav id="years" aria-label="选择年份"></nav>
+</section>
 <div id="help">拖动旋转　右键平移　滚轮缩放　双击定位</div>
-<div id="foot"><span id="metric"></span><span id="scale"></span><span>© OpenStreetMap contributors · Overture · CMAB · ESA</span></div>
+<div id="foot"><span id="metric"></span><span id="scale"></span><span id="credit">© OpenStreetMap contributors · Overture · CMAB · ESA</span></div>
 </div>
 <button id="back" class="panel" hidden><i data-ic="screen"></i>退出纯净视图</button>
+<dialog id="changesList" aria-labelledby="changesTitle"><button class="x" id="closeChanges" aria-label="关闭"><i data-ic="x"></i></button>
+<h2 id="changesTitle">古镇哪里变了？</h2>
+<p>选一处，点底部标出的两个年份对照。也可以用「卫星图」查看当时的地面影像。</p>
+<nav id="stops"></nav></dialog>
 <dialog id="info"><button class="x" id="closeInfo" aria-label="关闭"><i data-ic="x"></i></button><h2>中山 · 古镇镇</h2>
 <p id="stats"></p>
+<h3>全镇街景 · 1.1</h3>
+<p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 40 个视角。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
+<p>两年共用街区细节。住宅按公开轮廓及屋顶布局估建，水岸、层数、门窗和庭院均为示意。商场立面参考公开资料估建，未核实的店铺按品类示意，灯箱为自行设计。灯光、车流与车牌均为模拟。</p>
+<h3>2000 至 2026 年的古镇</h3>
+<p>点年份可在同一机位看变化。点播放依次切换七个年份，点「卫星图」对照当期遥感影像。点「水塘」依次定位十处水面变化区域，建议比较 2020、2025 和 2026 年。水面减少也可能源于排水、季节或覆盖物，未逐塘确认填平。</p>
+<p>历史三维图是分期推演。根据聚落范围与卫星信号筛选现存轮廓，早期楼高、街巷和建筑外形仅示意，无法还原每一栋已拆旧房。标签按资料首次可辨的档位显示，部分使用现名。2026 年的大屋面为影像估测。</p>
+<p>2000 至 2015 年采用 USGS Landsat（30 米，2010 年多期补云）。2020 至 2026 年含经处理的 Copernicus Sentinel-2 影像（可见光 10 米）。聚落参考 <a target="_blank" href="https://geoservice.dlr.de/catalogue/srv/metadata/42a7aba1-bb5f-4eb6-9244-5b64ee6a5f81">DLR World Settlement Footprint Evolution</a>（1985–2015，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。各期沿用同一镇界。Contains modified Copernicus Sentinel data (2020, 2025, 2026). 季节、传感器和分辨率差异会影响观察。</p>
 <h3>如何探索</h3>
-<p>点击地标可飞到近景，双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
+<p>点击搜索框可按商场、楼盘等分类浏览，标注会随缩放自动避让。点击地标可飞到近景，点普通楼房可看近景，在附近拖动就能查看门窗、阳台和屋顶。双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
 <p>按 / 搜索，按 H 隐藏界面，按 Esc 结束漫游。点指南针恢复朝北。</p>
 <h3>模型说明</h3>
-<p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，幸福华庭组团位置、立面、绿化及灯光均为示意。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
+<p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，住宅排布、玻璃反射、招牌和车流均为示意。地图仅收录有资料可定位的部分地点，标有“附近”的地点按站名或地址近似定位。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
 <p><a href="https://www.openstreetmap.org/relation/5668294" target="_blank">OpenStreetMap</a> · <a href="https://docs.overturemaps.org/guides/buildings/" target="_blank">Overture Maps</a>（ODbL）<br><a href="https://doi.org/10.5281/zenodo.8174931" target="_blank">East Asian Buildings</a> · <a href="https://doi.org/10.6084/m9.figshare.27992417.v7" target="_blank">CMAB, Zhang 等</a> · <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank">ESA WorldCover 2021</a>（CC BY 4.0）</p>
-<p><a href="https://www.zs.gov.cn/zrzyj/tpxw/content/post_2359940.html" target="_blank">中山市自然资源局标准地图 · 附件 24</a></p></dialog>
-<section id="fallback" hidden><p>灯都古镇 · 当前设备未启用 WebGL 2，以下为三维模型渲染图</p><img id="still" alt="灯都古镇三维渲染图"><nav><button id="image1">核心区</button><button id="image2">全镇</button><button id="image3">利和中心</button></nav></section>
+<p><a href="https://www.zs.gov.cn/zrzyj/tpxw/content/post_2359940.html" target="_blank">中山市自然资源局标准地图 · 附件 24</a></p>
+<p>楼盘位置参考房天下与 Esri World Imagery（Esri、Vantor、Earthstar Geographics、GIS User Community）。部分地点来自 Overture Maps Places · Meta。</p>
+<!--RELEASE_DATA-->
+<details><summary>原创代码许可与第三方声明</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px"><!--DATA_LICENSE--></pre></details></dialog>
+<section id="fallback" hidden><p>灯都古镇 · 当前设备未启用 WebGL 2，可切换历年卫星图或查看 2026 年模型渲染图</p><img id="still" alt="灯都古镇三维渲染图"><nav><button id="image1">核心区</button><button id="image2">全镇</button><button id="image3">利和中心</button></nav><nav id="stillYears"></nav><small id="stillLabel"></small></section>
 <div id="splash"><div><strong>灯都古镇</strong>正在载入三维街区…</div></div>
 <script>window.addEventListener('error',e=>{if(!document.getElementById('splash').hidden)document.getElementById('splash').textContent='三维场景未能载入，请用支持 WebGL 2 的新版浏览器打开。 '+e.message})</script>
 <script>/*BUNDLE*/</script>

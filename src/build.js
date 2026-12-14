@@ -1,3 +1,4 @@
+import {townAt,years} from './history.js'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {mkdirSync} from 'node:fs'
@@ -7,26 +8,90 @@ import {validateBytes} from 'gltf-validator'
 import {makeModel} from './model.js'
 mkdirSync('work',{recursive:true})
 const read=p=>readFileSync(p,'utf8')
-const input=read('data/model.json'), d=JSON.parse(input)
-function facade(glass,light){
-  const w=512, img=new PNG({width:w,height:w})
-  // A 16×16 grid, aligned to the dimensions of every wall.
+const raw=JSON.parse(read('data/model.json'))
+raw.plans=JSON.parse(read('data/dwellings.json'))
+raw.blocks=JSON.parse(read('data/blocks.json'))
+raw.timeline=JSON.parse(read('data/history/timeline.json'))
+const input=JSON.stringify(raw),d=townAt(raw,2026)
+function facade(glass,light,domestic=false){
+  // Sixteen floors by sixteen bays. Keep room lights inside the frames.
+  const w=512,img=new PNG({width:w,height:w})
   for(let y=0;y<w;y++)for(let x=0;x<w;x++){
-    const s=x%32,t=y%32,j=(x>>5),k=(y>>5),hash=(Math.sin(j*19.512+k*32.19+89.22)*49265.123)%1
-    let c=[251,249,246]
-    const window=glass?(s>1&&t>2&&t<29):(s>6&&s<26&&t>7&&t<24)
-    if(light)c=window&&Math.abs(hash)>(glass?.37:.58)?(hash>.72?[177,225,251]:hash<-.52?[255,175,79]:[255,224,161]):[0,0,0]
-    else if(window){
-      const v=glass?(s===16?201:204+21*hash+t*.55):(t<10?100:s===16?179:128+hash*24+t)
-      c=[v*.87,v*1.01,Math.min(255,v*1.14)]
-    }else if(glass)c=t>28?[113,136,154]:[234,244,247]
-    else if(t>29)c=[224,220,217]
-    img.data.set([...c.map(v=>Math.round(v)),255],(y*w+x)*4)
+    const s=x%32,t=y%32,j=x>>5,k=y>>5
+    const hash=Math.sin(j*19.512+k*32.19+89.22)*49265.123
+    const q=hash-Math.floor(hash),curtain=(j*17+k*13)%9
+    const pane=glass?(s>=2&&t>=3&&t<29):(s>=5&&s<27&&t>=6&&t<25)
+    const frame=glass?s===16||t===23:s===15||s===16||t===11
+    const blinds=pane&&curtain<4&&t<(glass?9:13)+curtain*2
+    let c
+    if(light){
+      const on=q>(glass?.5:.67)
+      const glow=q>.91?[182,217,232]:q>.73?[255,212,149]:[255,163,86]
+      c=pane&&!frame&&on?glow.map(v=>v*(blinds?.31:.97-t*.009)):[0,0,0]
+    }else if(pane){
+      const v=(glass?172:91)+q*38+(glass?-1:.65)*(t-12)
+      c=[v*.77,v*.99,v*1.09]
+      if(blinds)c=[v*.87,v*.94,v*.98]
+      if(!glass&&s<8+curtain*.55)c=[166,172,169]
+      if(frame)c=glass?[104,131,144]:[187,190,180]
+      if(t===(glass?3:6)||s===(glass?2:5))c=[65,80,88]
+    }else if(glass)c=t>=29?[85,111,126]:s===0||t===2?[207,219,217]:[137,162,173]
+    else if(t===25&&s>=4&&s<28)c=[255,255,251]
+    else if(t===26&&s>=4&&s<28||t===31)c=[195,193,188]
+    else c=[248,246,243]
+    if(domestic&&!light){
+      const lime=(j*21+k*11)%7
+      if(!pane){
+        const grout=t%4===0||((s+4*(t>>2))%8===0)
+        const shade=t===2?192:t===1||t===26?218:t===31?185:grout?231:249
+        c=[shade,shade-1,shade-3]
+        if(t===5&&s>3&&s<28)c=[147,142,132]
+        if(t===25&&s>2&&s<29)c=[252,248,240]
+        if(t===26&&s>2&&s<29)c=[149,144,135]
+      }else if(frame)c=lime<4?[89,89,83]:[176,175,168]
+      else if(s===6||s===25||t===24)c=[88,97,102]
+      else if(s<8+curtain*.52)c=[175+lime*5,169+lime*5,153+lime*5]
+    }
+    // The alpha channel of the web-only emission texture masks reflection.
+    img.data.set([...c.map(v=>Math.min(255,Math.round(v))),light?pane&&!frame?(blinds?90:255):0:255],(y*w+x)*4)
   }
   return PNG.sync.write(img)
 }
 const textures={wall:facade(false,false),glass:facade(true,false),wallLit:facade(false,true),glassLit:facade(true,true)}
-const credits='© OpenStreetMap contributors, Overture Maps Foundation (ODbL). East Asian Buildings 10.5281/zenodo.8174931, CMAB Zhang et al. 10.6084/m9.figshare.27992417.v7, ESA WorldCover 2021 v200 10.5281/zenodo.7254221. CC BY 4.0. Simplified 3D visualization, estimated heights.'
+textures.village=facade(false,false,true)
+const diffuse=['wall','glass','clay','sheet','solar','shutter','shed']
+function pattern(type){
+  const size=256,img=new PNG({width:size,height:size})
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const a=x%16,b=y%16
+    let c=[250,250,250]
+    if(type==='clay'){
+      const d=(x+8*(Math.floor(y/16)%2))%16
+      c=[0,0,0].map(()=>Math.round(209+23*Math.sin(d*.3927)+b*1.18-(b===0?77:0)))
+    }
+    if(type==='sheet'){
+      const strip=y>92&&y<131&&x>16&&x<235
+      const v=a<3?166:a<5?255:232
+      c=strip?(x%36<4?[80,113,128]:[173,216,240]):[v,v,v]
+    }
+    if(type==='solar')c=x%64<4||y%128<5?[193,202,202]:a===0||b===0?[87,117,144]:[47,70,91]
+    if(type==='shutter')c=[1,1,1].map(()=>y%4===0?142:232)
+    if(type.startsWith('shed')){
+      const on=(Math.floor(x/16)*7+Math.floor(y/16)*5)%11
+      const glass=b>=4&&b<11&&a>=1&&a<15
+      const bar=a%5===0||b===8
+      if(type==='shedLit')c=glass&&!bar&&on<4?[162,197,212]:[0,0,0]
+      else if(glass)c=bar?[139,155,158]:on<4?[99,136,142]:[79,108,119]
+      else if(!b||!a)c=[180,189,192]
+      else if(b===12)c=[127,153,166]
+    }
+    img.data.set([...c,255],(y*size+x)*4)
+  }
+  return PNG.sync.write(img)
+}
+for(const name of [...diffuse.slice(2),'shedLit'])textures[name]=pattern(name)
+diffuse.push('village')
+const credits='© OpenStreetMap contributors, Overture Maps Foundation (ODbL). East Asian Buildings 10.5281/zenodo.8174931, CMAB Zhang et al. 10.6084/m9.figshare.27992417.v7, ESA WorldCover 2021 v200 10.5281/zenodo.7254221. CC BY 4.0. Contains modified Copernicus Sentinel data (2020, 2025, 2026). Simplified 3D visualization, estimated heights.'
 async function glb(){
   const chunks=[],mats={},groups=new Map(),ms=makeModel(d)
   let bytes=0
@@ -47,15 +112,18 @@ async function glb(){
     }
     g.accessors.push(A);return id
   }
-  for(let key of ['wall','glass']){
+  for(let key of diffuse){
     g.textures.push({source:g.images.length});g.images.push({name:key,mimeType:'image/png',bufferView:store(textures[key])})
   }
   for(let m of ms){
     if(mats[m.kind]===undefined){
       mats[m.kind]=g.materials.length
       const pbr={metallicFactor:0,roughnessFactor:m.kind==='glass'?.32:m.kind==='water'?.28:.85}
-      if(m.uv)pbr.baseColorTexture={index:m.kind==='wall'?0:1}
-      g.materials.push({name:m.kind,pbrMetallicRoughness:pbr,doubleSided:true})
+      if(m.kind==='diamond')pbr.roughnessFactor=.14
+      if(m.kind==='shopGlass'){pbr.baseColorFactor=[1,1,1,.22];pbr.roughnessFactor=.15}
+      if(m.uv)pbr.baseColorTexture={index:diffuse.indexOf(m.kind)}
+      g.materials.push({name:m.kind,pbrMetallicRoughness:pbr,doubleSided:true,
+        alphaMode:m.kind==='shopGlass'?'BLEND':'OPAQUE'})
     }
     let attr={POSITION:acc(m.pos,3,true),NORMAL:acc(m.norm,3),COLOR_0:acc(m.col,4)}
     if(m.uv)attr.TEXCOORD_0=acc(m.uv,2)
@@ -82,9 +150,12 @@ async function glb(){
 if(!process.argv.includes('--web'))await glb()
 if(existsSync('src/viewer.js')&&existsSync('src/template.html')){
   const {outputFiles}=await build({entryPoints:['src/viewer.js'],format:'iife',target:'es2020',bundle:true,write:false,minify:true,legalComments:'inline'})
-  const template=read('src/template.html')
+  const notices=[read('LICENSE'),read('THIRDPARTY.txt')].join('\n\n')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  const template=read('src/template.html').replace('<!--DATA_LICENSE-->',()=>notices)
   let payload='const PACK="'+gzipSync(input,{level:9}).toString('base64')+'";const TX='+JSON.stringify(Object.fromEntries(Object.entries(textures).map(([k,v])=>[k,'data:image/png;base64,'+v.toString('base64')])))+';'
   payload+='const STILLS='+JSON.stringify([1,2,3].map(i=>'data:image/jpeg;base64,'+readFileSync('data/备用视图/'+i+'.jpg').toString('base64')))+';'
+  payload+='const ARCHIVE='+JSON.stringify(years.map(y=>'data:image/webp;base64,'+readFileSync('data/history/'+y+'.webp').toString('base64')))+';'
   const html=template.replace('/*BUNDLE*/',()=>payload+outputFiles[0].text.replace(/<\/script/ig,'<\\/script'))
   writeFileSync('灯都古镇.html',html)
   mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html',html)

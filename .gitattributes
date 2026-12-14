@@ -1,4 +1,6 @@
 dist/index.html -diff linguist-generated=true
+docs/index.html -diff linguist-generated=true
+docs/guzhen-data.zip binary linguist-generated=true
 data/model.json -diff linguist-generated=true
 data/*.geojson -diff linguist-generated=true
 data/楼高估计.json -diff linguist-generated=true

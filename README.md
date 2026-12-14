@@ -1,25 +1,55 @@
-# 灯都古镇 · 中山 3D
+# 灯都古镇 · 中山 3D · V1.1
 
-用真实路网、镇界和 17,518 个建筑轮廓搭建的三维概念模型。可从利和中心沿灯饰商圈飞到星光联盟、灯都生态湿地公园，也可切换到全镇，沿河道查看海洲片区。
+覆盖古镇、曹步、海洲的分期三维模型，基于公开路网、镇界、17,518 个建筑轮廓和七期卫星影像。可从利和中心沿灯饰商圈飞到星光联盟、灯都生态湿地公园，也可切换到全镇，沿河道查看海洲片区。
 
 ![核心区三维模型](data/备用视图/1.jpg)
 
 ## 直接查看
 
-- 下载 [dist/index.html](dist/index.html) 后用 Chrome、Edge 或 Safari 打开。约 3.5 MB，已包含场景、脚本、贴图和三张备用图，无需服务器、地图密钥或网络请求。没有 WebGL 2 的设备会显示备用图。
-- [Blender 工程](灯都古镇.blend) 已打包材质。推荐 Blender 4.5 或更新版本，在相机视图下切换时间轴第 1、2、3 帧，分别查看核心区、全镇和利和中心。
-- [通用 GLB](灯都古镇.glb) 按米建模，可导入 Blender 等三维软件。14 个地标与幸福华庭单独命名，普通建筑按街区分组。地表、绿化、道路、铁路和水系可以独立编辑。
+启用 GitHub Pages 后，可在手机或电脑上[打开三维地图](https://blake-deng.github.io/Guzhen-Zhongshan/)。发现地图有误，欢迎[提交纠错](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues/new)。
+
+- 下载 [dist/index.html](dist/index.html) 后用 Chrome、Edge 或 Safari 打开。约 7.2 MB，已包含场景、脚本、贴图、七期卫星图和三张备用图，无需服务器、地图密钥或网络请求。没有 WebGL 2 的设备也能看历年卫星图和备用渲染图。
+- 本地生成的 Blender 工程已打包材质。推荐 Blender 4.5 或更新版本，在相机视图下切换时间轴第 1 至 5 帧，分别查看核心区、全镇、利和中心、灯都华庭临水别墅和水岸全景。
+- 运行 `npm run build` 可生成按米建模的通用 GLB，可导入 Blender 等三维软件。主要地标、商业建筑及住宅组团单独命名，普通建筑按街区分组。地表、绿化、道路、铁路和水系可以独立编辑。
 - [全镇鸟瞰](data/备用视图/2.jpg) · [利和中心近景](data/备用视图/3.jpg) · [政府标准地图原图，粤TS（2023）第013号](https://www.zs.gov.cn/attachment/0/490/490779/2359940.jpg)
 
 单指拖动旋转，双指缩放或平移。桌面端用左键旋转、右键平移、滚轮缩放。搜索地标或道路、点击标注可跳转到近景。按 H 切换纯净视图，按 Esc 退出自动漫游。
 
-## 在 Codex Cloud 中接着改
+## 如何看古镇的变化
 
-在手机 ChatGPT 的 Codex 中选择 Cloud，使用默认环境，选择或让 Codex 克隆本仓库。建议保留同一个云端任务来继续修改。可直接发以下指令。
+网页版默认打开 2026 年。底部可选 2000、2005、2010、2015、2020、2025 和 2026 年。按三角按钮自动播放，在最后一档按播放可从头开始。切换年份时保留当前视角。GLB 和 Blender 工程只含 2026 年场景，Blender 的五个相机帧用于切换机位。
 
-> 请打开 https://github.com/Blake-Deng/Guzhen-Zhongshan 的 main 分支，阅读 README.md 和 SOURCES.md，运行 npm start，提供 4173 端口的私有 HTTP 预览，确认能切换日景和夜景。先保留当前建模版本，等我指定要改的地方。每次修改后请重新构建并测试手机竖屏。
+- 点「看变化」选一个地点，再点底部描边的年份。例如选择「利和中心与古镇站」对照 2000 和 2026 年，或选「万科金域国际」对比最近两年。
+- 点「卫星图」查看当时的俯视影像，单指拖动可平移。点「三维图」回到模型。2000 至 2015 年的地面分辨率约 30 米，2020 年起约 10 米。切换时受季节和清晰度影响，色调变化不一定意味着土地用途改变。
+- 重复点「水塘」依次前往十处水面减少的地块。橙线为原图层中的边界，百分数代表其中被识别为水面的像元比例，不能直接解释成填塘面积。
+- 链接支持 `?year=2000`、`?year=2025&focus=万科金域国际`、`?year=2020&pond=2&layer=satellite`。水塘按原图层面积从大到小编号。
 
-如果没有自动出现预览入口，在任务的 HTTP Previews 中添加端口 4173。已有预览文件可以直接启动，修改代码后再安装依赖并构建。服务仅提供 dist 目录中的文件。
+历史三维场景按聚落范围、各期植被与水面、早期影像及地点资料估建。保留的普通建筑沿用现有轮廓，已拆旧楼及早期道路不能逐一复原。2026 年以 11 月 29 日 Sentinel-2 为主，结合 10 月 7 日影像复核。最新资料不能判定每座建筑的落成时间。详见[分期与图源](SOURCES.md#分期与图源)。
+
+## 街区与楼盘
+
+- 点「全镇街景」的「华庭」看临水别墅、水岸全景、联排庭院和沿街高层。点「村居」看裕豪、新兴、首龙和海洲的住宅。可用 `?place=灯都华庭&view=estate` 或 `?place=全镇街景&stop=yuhao` 直达。
+- 在 2025 和 2026 年的三维地图中点普通房子的外墙或屋顶，可移到该栋楼前，拖动查看侧面和屋顶。也可用 `?house=1584` 等底图序号打开。序号为当前构建的内部索引。类别、朝向、层数、颜色和庭院基于资料和模型估算。
+- 网页按视角加载 112 米方格内的门窗、栏杆、绿植等近景结构。GLB 和 Blender 版本含全镇的立面、门头、阳台与屋顶，细小配件采用简化版本。见[住宅建模说明](data/homes-notes.md)。
+
+- 在搜索框里按商场、楼盘、其他地点或道路浏览。商场栏含 17 个商业地标或综合体条目和 2 个市场，2026 年楼盘栏含 17 个住宅区或楼盘条目。存在同一综合体的不同建筑，不能直接视为独立商场数量。部分地点只能定位到附近。缩小地图时相邻标签会自动避让，名称仍可搜索。
+- 在 2025 或 2026 年的三维图点「全镇街景」，从中兴、商圈、会展、城南、曹步、海洲、华庭、住宅、村居、楼盘十组中选一个视角，共 40 处。拖动转头，滚轮或双指缩放，点三角按钮轮播，按左右键切换，按 Esc 返回地图。两年共用街区细节。
+- 选「城南」中的「万腾灯博」看商场正门，选「利和中心」看北侧塔楼。地图上输入旧名「利和灯博中心」也可找到万腾灯博。这个名称按项目要求显示，未核实正式更名时间。
+- 在网址末尾加 `?place=全镇街景&stop=wanteng&light=night` 直达万腾灯博夜景。把 `wanteng` 换成 `lihe` 看利和中心，换成 `shops` 看中兴大道橱窗。省略 `light=night` 时显示日景。全部视角见 [street-view.js](src/street-view.js)。
+- 车流、招牌文字、日夜切换、动态玻璃反射和名称搜索仅在网页版提供。GLB 和 Blender 包含静态建筑、道路、路灯和基础立面贴图。
+- 网页链接可带位置参数，例如 `?place=时代广场`、`?place=银泉广场`、`?place=华丰汇` 和 `?place=中兴大道街景`。点时代广场卡片上的「看钻石」可查看塔顶，点「看全楼」返回。也可直接用 `?place=时代广场&view=diamond` 查看钻石近景。
+
+## 一起完善地图
+
+欢迎通过 [Issues](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues) 提供地名、道路、楼栋或年份的纠错线索。想直接改模型，可以 Fork 本仓库，按[贡献指南](CONTRIBUTING.md)修改并提交 Pull Request。
+
+原创代码采用 [MIT 许可](LICENSE)。地图、影像、衍生数据库和第三方依赖分别适用[来源说明](SOURCES.md)及[第三方许可](THIRDPARTY.txt)中的条款。
+
+## 在 GitHub Pages 发布
+
+仓库已包含构建好的 `docs/`。在 **Settings → Pages** 选择 **Deploy from a branch**，分支选 `main`，目录选 `/docs`，保存。部署成功后，检查页面信息菜单中的数据下载和纠错链接。部署到其他仓库时，请同步修改 `src/release.py` 中的仓库地址和文档链接。
+
+修改代码或数据后，运行 `npm test` 和 `npm run release`，将源码、`dist/index.html` 和 `docs/` 一起提交。GLB 和 Blender 工程由源码生成，可作为 GitHub Release 附件单独发布。
 
 ## 本地及云端构建
 
@@ -27,18 +57,23 @@
 
 ```sh
 npm ci
-npm run build
+npm run web
 npm start
 ```
 
+- `npm run release` 更新 `docs/`，并在项目上一级目录生成「灯都古镇-V1.1-发布包.zip」。解压外层包，将 `index.html` 和 `guzhen-data.zip` 一起放在静态站点根目录。页面右上角的信息按钮内提供数据、来源说明和许可下载。仅离线浏览可直接用单页版。
+- 街区布置使用 [blocks.json](data/blocks.json)。若修改了建筑轮廓或道路，可安装 Shapely 2.1 或更新版本后执行 `python3 src/blocks.py` 重新选址，再按顺序运行 `python3 src/estates.py`、`python3 src/dwellings.py` 和网页构建。
+- `npm test` 检查每档影像、地标、路网、住宅、商业和几何坐标，并验证年序回到 2026 后的网格规模。
+- `src/history.js` 装配分年图层，`data/history` 存放时间索引、影像和波段来源。一般构建可直接使用预处理结果。重做遥感分类需按[数据说明](SOURCES.md#分期与图源)准备工作目录后运行 `python3 src/epochs.py`。
 - `npm run web` 只刷新浏览版及 dist/index.html。完整构建还会生成 GLB 并运行 glTF Validator，将报告写到 work/validation.json。
-- 如需同步生成 Blender 工程，使用独立 Python 3.11 环境安装 `bpy==4.5.17`，再运行 `python src/blender.py`。Blender 工程和预览图是独立文件，修改网页后需按需重新导出。
-- `src/places.js` 定义地标体块、屋顶和灯带，`src/model.js` 生成普通建筑和分层网格，`src/viewer.js` 控制镜头、地标、日夜与漫游，`src/template.html` 管理交互布局。
+- 如需同步生成 Blender 工程，先运行 `npm run build` 生成 GLB，使用独立 Python 3.11 环境安装 `bpy==4.5.17`，再运行 `python src/blender.py`。Blender 工程和预览图是独立文件，修改网页后需按需重新导出。
+- `data/places.json` 存放补充地名、来源与定位范围。`src/centres.js` 定义时代广场、银泉广场和华丰汇。`src/homes.js` 生成新增住宅，`src/traffic.js`、`src/streets.js` 和 `src/glazing.js` 分别控制车流、路面设施和玻璃与招牌。
+- `src/places.js` 定义其余地标体块、屋顶和灯带，`src/model.js` 生成普通建筑和分层网格，`src/viewer.js` 控制镜头、地标、日夜与漫游，`src/template.html` 管理交互布局。
 - `data/model.json` 是可直接构建的米制场景数据。经纬度换算为 X = (经度 − 113.185) × 102800，Z = (22.620 − 纬度) × 110750。经纬度版图层及估高另存于 data。
 - `src/prepare.py` 记录最初的地图预处理方法。它依赖独立的本地原始切片（work 目录下的 town.osm、south.osm、cmab.geojson、overture.geojson、esa.tif）和 numpy、shapely、rasterio。仓库已含预处理成果，日常构建无需这一步。
 
 ## 精度与署名
 
-建筑高度以模型估计为主。地标外观、住宅排布、树木位置、夜间照明和列车为示意，平面地表未还原地形和全部桥梁高差。图层年份不同，可能存在偏移、粘连或缺失。仅供空间浏览与建模研究。
+建筑高度以模型估计为主。地标外观、住宅排布、树木位置、夜间照明、车流和列车为示意，平面地表未还原地形和全部桥梁高差。图层年份不同，可能存在偏移、粘连或缺失。仅供空间浏览与建模研究。
 
-© OpenStreetMap contributors · Overture Maps Foundation（ODbL 1.0）。包含 East Asian Buildings、Zhang 等 CMAB 与 ESA WorldCover 2021 v200 的处理成果（CC BY 4.0）。详见 [数据来源、局限与许可](SOURCES.md) 及 [第三方代码许可](THIRDPARTY.txt)。
+© OpenStreetMap contributors · Overture Maps Foundation（ODbL 1.0）。包含 East Asian Buildings、Zhang 等 CMAB 与 ESA WorldCover 2021 v200 的处理成果（CC BY 4.0）。历年图层包含 USGS Landsat、DLR WSF Evolution 和经处理的 Copernicus Sentinel-2 数据。详见 [数据来源、局限与许可](SOURCES.md) 及 [第三方代码许可](THIRDPARTY.txt)。

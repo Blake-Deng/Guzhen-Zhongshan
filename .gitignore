@@ -7,5 +7,8 @@ guzhen-site/
 __pycache__/
 .env*
 *.zip
+!docs/guzhen-data.zip
+/灯都古镇.glb
+/灯都古镇.blend
 data/古镇镇标准地图.jpg
 灯都古镇.html

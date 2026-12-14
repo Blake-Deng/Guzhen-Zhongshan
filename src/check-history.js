@@ -1,0 +1,134 @@
+// Run from the project root. Validate the data and geometry used by the
+// browser, including when switching back to a previously loaded year.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {makeModel} from './model.js'
+import {townAt,years,firstYear} from './history.js'
+import {crown} from './diamond.js'
+import {shops} from './retail.js'
+import {viewpoints} from './street-view.js'
+import {shopRows,roadName} from './neighbourhood.js'
+import {bays,catalog,fronts,origin} from './showrooms.js'
+import {estateIDs,residences} from './estates.js'
+import {homeYears} from './homes.js'
+const read=path=>JSON.parse(readFileSync(path,'utf8'))
+const raw=read('data/model.json'),timeline=read('data/history/timeline.json')
+raw.timeline=timeline
+raw.plans=read('data/dwellings.json')
+raw.blocks=read('data/blocks.json')
+assert.equal(timeline.tree.length*2,raw.trees.length)
+assert.equal(timeline.build.length,raw.build.length)
+assert.deepEqual(Object.keys(timeline.frames).map(Number),years)
+assert(timeline.changes.length>0)
+for(const p of timeline.changes){
+  assert(!timeline.frames[2026].water.includes(p.i))
+  assert(Math.max(...p.water.slice(0,2))>=27)
+  assert(Math.max(...p.water.slice(2))<=15)
+}
+assert(bays.every(b=>catalog[b.id]&&b.w>0&&Number.isFinite(b.angle)))
+const north=raw.landmarks['利和中心'],south=raw.landmarks['万腾灯博']
+assert(north[1]<south[1]&&north[2]===305&&south[2]===42)
+assert(!raw.landmarks['利和灯博中心'])
+const panel=fronts.find(b=>b.name==='万腾灯博')
+assert(origin(panel,0,2.86)[0]<panel.x,'West sign must face outwards')
+assert.equal(new Set(viewpoints.map(p=>p[0])).size,40)
+assert(viewpoints.every(p=>p.slice(2,10).every(Number.isFinite)))
+assert(viewpoints.some(([slug,name])=>slug==='wanteng'&&name==='万腾灯博'))
+assert.equal(raw.blocks.styles.length,raw.build.length)
+const labels=new Set(raw.blocks.signs.map(([i])=>roadName(i)))
+assert(!labels.has('')&&labels.size<=128)
+assert(fronts.length<=18)
+const sites=read('data/estates.json')
+const dd=sites['灯都华庭']
+assert.equal(dd.villas.length,113)
+assert.equal(new Set(dd.villas.map(v=>v[5])).size,dd.villas.length)
+assert(dd.villas.every(([x,z,a,w,h,id])=>dd.replaced.includes(id)&&w>6&&h>7))
+assert.equal(estateIDs.size,Object.values(sites).reduce((n,s)=>n+s.replaced.length,0))
+assert([...estateIDs].every(id=>raw.build[id]&&!raw.blocks.fronts[id]))
+for(const [name,[stop]] of Object.entries(residences)){
+  assert(viewpoints.some(v=>v[0]===stop))
+  assert(sites[name].towers.length>0&&sites[name].water.length>0)
+}
+const times=new Map()
+for(const year of [2026,...years]){
+  const d=townAt(raw,year)
+  assert.equal(readFileSync('data/history/'+year+'.webp').toString('ascii',8,12),'WEBP')
+  assert.equal(d.rail.length>0,year>=2015)
+  assert.equal(d.roadNames.has('中山西环高速'),year>=2025)
+  assert.equal(d.roadNames.has('广佛江珠高速'),year>=2020)
+  assert.equal(d.roadNames.has('古镇快线'),year>=2015)
+  assert(d.roads.every(Boolean)&&d.water.every(Boolean))
+  const meshes=makeModel(d),names=new Set(meshes.map(m=>m.name))
+  for(const name of Object.keys(residences)){
+    for(const kind of ['solid','wall','glass','water'])
+      assert.equal(meshes.some(m=>m.name===name&&m.kind===kind),year>=2025,year+' '+name+' '+kind)
+  }
+  assert.equal(meshes.some(m=>m.name==='灯都华庭'&&m.kind==='clay'),year>=2025)
+  const gates={...homeYears,'利和幸福华庭':2020,'广珠城际 · 江门线':2015}
+  for(const name of Object.keys(raw.landmarks))gates[name]=firstYear(name)
+  for(const [name,spec] of Object.entries(shops))gates[name]=spec[3]
+  for(const [name,start] of Object.entries(gates)){
+    assert(years.includes(start),name)
+    assert.equal(names.has(name),year>=start,year+' '+name)
+  }
+  for(const item of ['中兴大道 · 停放的电动车','中兴大道 · 绿化','中兴大道 · 石材铺地','星光联盟 · 入口设施'])
+    assert.equal(names.has(item),year>=2025,year+' '+item)
+  if(year>=2025){
+    assert(timeline.frames[year].roads.every((id,i)=>id===i))
+    assert([...shopRows(d)].every(b=>b.span>0&&b.category>=0&&b.category<30))
+    for(const kind of ['sheet','clay','shutter','solar','shed'])
+      assert(meshes.some(m=>m.kind===kind&&m.uv?.length*3===m.pos.length*2))
+  }
+  for(const mall of ['星光联盟','世贸新天地','万腾灯博'])
+    for(const kind of ['shopGlass','display','backdrop'])
+      assert.equal(meshes.some(m=>m.name===mall&&m.kind===kind),year>=2025,year+' '+mall+' '+kind)
+  const diamond=meshes.find(m=>m.name==='时代广场'&&m.kind==='diamond')
+  assert.equal(Boolean(diamond),names.has('时代广场'))
+  if(diamond){
+    const top=Math.max(...diamond.pos.filter((_,i)=>i%3===1))
+    assert(Math.abs(top-d.landmarks['时代广场'][2]-crown.rise)<.001)
+  }
+  let count=0
+  for(const m of meshes){
+    assert(m.pos.every(Number.isFinite)&&m.norm.every(Number.isFinite),m.name)
+    if(m.uv)assert(m.uv.every(Number.isFinite),m.name)
+    assert(m.ind.every(i=>i*3<m.pos.length),m.name)
+    count+=m.ind.length/3
+  }
+  if(times.has(year))assert.equal(times.get(year),count)
+  times.set(year,count)
+  console.log(year,d.roads.length,'road segments',d.water.length,'water polygons',count,'triangles')
+}
+
+// Validate the close-up paths too. The static export intentionally omits
+// the fine rails, grilles, pots and foliage streamed by the web viewer.
+const {bespoke,forms,profile,detailsGrid,fittings}=await import('./dwellings.js')
+const {pickedHouse}=await import('./nearby.js')
+assert.equal(raw.plans.length,raw.build.length)
+assert.equal(raw.count,raw.build.length+Object.keys(raw.landmarks).length)
+const town=townAt(raw,2026),grid=detailsGrid(town)
+const seen=new Set(bespoke)
+let faces=0
+for(const ids of grid.values()){
+  for(const id of ids){
+    assert(!seen.has(id))
+    seen.add(id)
+    const p=profile(town,id)
+    assert(Object.values(p).every(Number.isFinite)&&forms[p.form]&&p.floors>=1&&p.w>0)
+    assert(town.blocks.roofs[id]||town.plans[id].length===7)
+  }
+  const pieces=fittings(town,ids)
+  assert(pieces.some(m=>m.kind==='solid'))
+  for(const m of pieces){
+    assert(m.pos.every(Number.isFinite)&&m.norm.every(Number.isFinite))
+    if(m.uv)assert(m.uv.length*3===m.pos.length*2&&m.uv.every(Number.isFinite))
+    assert(m.ind.every(i=>i*3<m.pos.length))
+    faces+=m.ind.length/3
+  }
+}
+assert.equal(seen.size,raw.build.length)
+assert.equal(detailsGrid(townAt(raw,2020)).size,0)
+const hit={object:{userData:{hits:[0,7,24,13,87,110]}}}
+for(const [faceIndex,id] of [[0,7],[23,7],[24,13],[86,13],[87,110]])assert.equal(pickedHouse({...hit,faceIndex}),id)
+console.log(seen.size-bespoke.size,'ordinary building fronts,',bespoke.size,'custom site footprints,',
+  Object.keys(raw.landmarks).length,'landmarks,',faces,'close-up triangles across',grid.size,'cells')

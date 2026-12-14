@@ -1,12 +1,14 @@
+import {centre} from './centres.js'
 // The named shells start with OSM footprints. Roofs, bands, fenestration and
 // massing above podiums are interpretations of public exterior photographs.
 import {rect,ellipse,scale,rng} from './model.js'
 const {sin,cos,PI}=Math
-const bronze=0xc68c58,white=0xe6e6db,dark=0x38566d,roof=0xd5dcd9,gold=0xffc570,glass=0x86b2c5
+const cream=0xead8bd,bronze=0xc68c58,white=0xe6e6db,dark=0x38566d,roof=0xd5dcd9,gold=0xffc570,glass=0x86b2c5
 export function landmarks(d,batch){
   for(const [id,[x,z,h,p]] of Object.entries(d.landmarks)){
+    if(['时代广场','银泉广场','华丰汇'].includes(id)){centre(id,d.landmarks[id],batch);continue}
     const solid=batch(id),windows=batch(id,'glass'),lamp=batch(id,'light'),wall=batch(id,'wall')
-    const band=(y,t,c=gold,r=1.004,b=p,m=lamp)=>m.block(scale(b,x,z,r),y,y+t,c,c,true)
+    const band=(y,t,c=gold,r=1.004,b=p,m=lamp)=>m===lamp?m.shell(scale(b,x,z,r),y,y+t,c):m.block(scale(b,x,z,r),y,y+t,c,c,true)
     function pt(a,b,ang=0){return [x+cos(ang)*a-sin(ang)*b,z+sin(ang)*a+cos(ang)*b]}
     const box=(a,b,w,l,ang=0,r=0,N)=>rect(...pt(a,b,ang),w,l,ang,r,N)
     const rim=(g,y,th,c=gold)=>{const a=g[0];lamp.strip(a.concat(a.slice(0,2)),y,th,c)}
@@ -47,6 +49,18 @@ export function landmarks(d,batch){
       for(let f of [30,60,90,118])band(f,.8,0xffce80)
     }else if(id==='古镇站'){
       const a=-.367
+      if(d.year>=2025){
+        // Station concourse, platform edge, paired supports and fascia.
+        windows.shell(box(0,10.4,103,3.9,a),1.1,11.52,0x79a0ab)
+        solid.block(box(0,13.4,104,7,a),6.76,7.42,dark,white,true)
+        lamp.shell(box(0,13.41,104.1,7.12,a),6.98,7.18,gold)
+        for(let i=-48;i<=48;i+=6){
+          solid.block(box(i,13,.48,.68,a),.18,11.7,white)
+          lamp.block(box(i,13.36,.18,.12,a),1.22,6.5,0xffce96)
+          solid.block(box(i,10.3,.38,2.73,a),14.1,21.1,0xcbd5cf)
+        }
+        solid.block(box(0,17.88,15,.9,a),22.12,24.91,0x304452,white,true)
+      }
       solid.block(p,0,12,0xb9b7b0,white)
       for(let i=-108;i<=108;i+=12)
         for(let j of [-9,9])solid.block(box(i,j,1.1,1.1,a),12,22,white)
@@ -55,7 +69,7 @@ export function landmarks(d,batch){
       solid.block(box(0,0,105,36,a,2),22.4,24.5,white,white,true)
       for(let i=-49;i<=49;i+=4)solid.block(box(i,0,.34,35,a),24.5,24.98,0x9eb3bc)
       for(let j of [-1,1])lamp.block(box(0,j*18,102,.62,a),23,24,0xffc784)
-    }else if(id==='利和灯博中心'){
+    }else if(id==='万腾灯博'){
       windows.shell(p,0,h,0x809eac)
       solid.cap(p,h,roof)
       for(let y of [8,20,31])band(y,8.2,bronze,1.004,p,solid)
@@ -154,6 +168,7 @@ export function landmarks(d,batch){
     }
   }
 
+  if(d.showCourt===false)return
   // Two approximate residential rows. The assignment of the two low-rise
   // heights to individual buildings is illustrative.
   const name='利和幸福华庭',a=.084,g=batch(name),win=batch(name,'wall'),lt=batch(name,'light')
@@ -168,8 +183,31 @@ export function landmarks(d,batch){
       let [u,v]=origin(x,row?84:0),H=row?([0,1,4,5,8,9].includes(i)?71.65:87.4):168
       let raw=row?[-14,-9,-6,-9,-6,-13,6,-13,6,-9,14,-9,14,12,4,12,4,9,-4,9,-4,12,-14,12]:[-21,-10,-7,-7,-7,-13,7,-13,7,-7,21,-10,21,10,9,12,0,7,-9,12,-21,10]
       let b=[[]];for(let j=0;j<raw.length;j+=2)b[0].push(u+raw[j]*cos(a)-raw[j+1]*sin(a),v+raw[j]*sin(a)+raw[j+1]*cos(a))
-      win.shell(b,.9,H,0xf0d9bd,.64);g.cap(b,H,0xb7bbb2)
-      for(let y=4;y<H-3;y+=7.3)g.shell(scale(b,u,v,1.035),y,y+.72,0xdbc9b5)
+      const levels=Math.round((H-4.2)/3.12)
+      win.shell(b,.9,H,0xf0d9bd,.64,d.year>=2025?levels+1:0);g.cap(b,H,0xb7bbb2)
+      if(d.year>=2025){
+        const bay=(X,Z,w,d)=>rect(u+X*cos(a)-Z*sin(a),v+Z*cos(a)+X*sin(a),w,d,a)
+        const panels=batch(name,'glass')
+        panels.shell(bay(0,9.18,6.81,.46),1,4.07,0x879da4)
+        g.block(bay(0,10.14,7.78,3.36),3.9,4.27,white,bronze,true)
+        g.block(bay(0,10,7.2,3.55),.84,1.18,bronze,white)
+        for(let k of [-1,1]){
+          const X=(row?8.9:12.3)*k,W=row?7.7:9.5
+          panels.shell(bay(X,11.99,W,.75),4.2,H-.62,0x86a3ae,.72,levels)
+          for(const side of [-1,1])g.block(bay(X+side*W/2,11.55,.53,2.88),1,H,cream)
+          for(let f=0;f<levels;f++){
+            const y=4.2+f*(H-4.82)/levels
+            const edge=bay(X,12.57,W,.94)
+            g.shell(edge,y,y+.23,cream)
+            g.cap(edge,y+.23,bronze)
+            const rail=bay(X,12.96,W,.12)
+            g.shell(rail,y+.24,y+1.03,0x5f7377)
+            g.cap(rail,y+1.04,white)
+          }
+          g.block(bay(X,10.91,W+1.38,4.6),H-.4,H+.57,cream,white,true)
+          g.block(bay(3.54*k,11.54,.37,.42),1.1,4,bronze)
+        }
+      }else for(let y=4;y<H-3;y+=7.3)g.shell(scale(b,u,v,1.035),y,y+.72,0xdbc9b5)
       for(let k of [-1,1])g.block(rect(u+(row?10:16)*k,v+10+k,1.4,3.5,a),1,H+1,0xebe1cb)
       g.block(rect(u,v-1,12,13,a),H,H+3,0xada79e,0xd7d5cd)
       lt.shell(scale(b,u,v,1.05),H-1.5,H-.18,0xffcc84)
