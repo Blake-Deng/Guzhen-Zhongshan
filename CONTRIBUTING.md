@@ -1,14 +1,18 @@
 # 一起完善灯都古镇
 
+## 参与讨论和署名
+
+想补哪条街、某栋楼过去叫什么、从哪里开始建模，都可以在[街坊讨论区](https://github.com/Blake-Deng/Guzhen-Zhongshan/discussions)交流。欢迎提供有权公开的资料。想为被采纳的线索署名，请参阅[贡献者名单](CONTRIBUTORS.md)。
+
 ## 发现不准确的地方
 
-欢迎在 [GitHub Issues](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues) 提交纠错建议，无需写代码。请写明地点、所选年份、地图上看到的情况和建议改法。能提供附近路口、查看链接、资料日期或公开来源，会更方便核对。若页面打不开，请附设备型号、浏览器和复现步骤。
+欢迎用[地图纠错表单](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues/new?template=map-correction.md) 提交纠错建议，无需写代码。请写明地点、所选年份、地图上看到的情况和建议改法。能提供附近路口、查看链接、资料日期或公开来源，会更方便核对。若页面打不开，请附设备型号、浏览器和复现步骤。
 
 请勿公开住户信息、私人联系方式或可辨认的人脸、车牌。只上传有权公开分享的照片和资料。对于未获转载许可的图片，请提供原网页链接。
 
 ## 修改代码或数据
 
-在 GitHub 上 Fork 仓库，把自己的副本克隆到本地，从 `main` 新建分支。建议每次集中修改一个地点或一类问题。
+在 GitHub 上 Fork 仓库，在自己的副本点击 **Sync fork → Update branch** 同步最新修改。把副本克隆到本地，从更新后的 `main` 新建分支。建议每次集中修改一个地点或一类问题。
 
 | 要改的内容 | 从哪里开始 |
 | --- | --- |
@@ -27,13 +31,20 @@
 ```sh
 npm ci
 npm test
-npm run web
+npm run release
+python3 src/check_release.py
 npm start
 ```
 
 打开 [本地地图](http://localhost:4173/)，按名称搜索并点选改过的地点。核对地图标注、定位、日夜外观和相邻年份。改建筑时请拉近并旋转视角，检查楼栋有无重叠、入口是否朝向街道。也请在手机竖屏尺寸下检查按钮和文字。
 
-把修改推送到自己的分支，向原仓库的 `main` 提交 [Pull Request](https://github.com/Blake-Deng/Guzhen-Zhongshan/compare)。请说明改动、来源、验证结果和仍不确定的地方，有对应 Issue 时请附编号。发布目录 `docs/` 由 `npm run release` 生成。请直接改源文件，避免提交本地依赖、缓存、导出的 GLB、Blender 工程或整站压缩包。
+把修改推送到自己的分支，向原仓库的 `main` 提交 [Pull Request](https://github.com/Blake-Deng/Guzhen-Zhongshan/compare)。请说明改动、来源、验证结果和仍不确定的地方，有对应 Issue 时请附编号。请按文件名选择源码、数据和说明文档提交。无需提交本地构建生成的 `docs/`、`dist/`、GLB、Blender 工程、缓存或压缩包。
+
+## 检查和发布
+
+1. 提交 PR 后，查看 **Map tests and build**。第一次参与时，GitHub 可能需要维护者确认后才开始运行。
+2. 如果检查失败，打开 **Details** 查看出错步骤，在同一个分支修复并推送。如果主分支有新提交，请先更新 PR 分支再检查。
+3. 维护者核对改动、解决评审意见并合并后，网站自动重新构建并发布。可在[发布记录](https://github.com/Blake-Deng/Guzhen-Zhongshan/actions/workflows/map.yml)查看进度。
 
 ## 许可与署名
 

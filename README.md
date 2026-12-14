@@ -1,5 +1,7 @@
 # 灯都古镇 · 中山 3D · V1.3
 
+[在线地图](https://blake-deng.github.io/Guzhen-Zhongshan/) · [街坊讨论区](https://github.com/Blake-Deng/Guzhen-Zhongshan/discussions) · [地图纠错](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues/new?template=map-correction.md) · [贡献指南](CONTRIBUTING.md) · [贡献者名单](CONTRIBUTORS.md)
+
 覆盖古镇、曹步、海洲的分期三维模型，基于公开路网、镇界、17,518 个建筑轮廓和七期卫星影像。可从利和中心沿灯饰商圈飞到星光联盟、灯都生态湿地公园，也可切换到全镇，沿河道查看海洲片区。
 
 ![核心区三维模型](data/备用视图/1.jpg)
@@ -12,9 +14,9 @@
 
 ## 直接查看
 
-启用 GitHub Pages 后，可在手机或电脑上[打开三维地图](https://blake-deng.github.io/Guzhen-Zhongshan/)。发现地图有误，欢迎[提交纠错](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues/new)。
+用手机或电脑[打开三维地图](https://blake-deng.github.io/Guzhen-Zhongshan/)。发现地图有误，欢迎[提交纠错](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues/new)。
 
-- 下载 [dist/index.html](dist/index.html) 后用 Chrome、Edge 或 Safari 打开。约 7.5 MB，已包含场景、脚本、贴图、七期卫星图和三张备用图，无需服务器、地图密钥或网络请求。没有 WebGL 2 的设备也能看历年卫星图和备用渲染图。
+- 保存[最新离线地图](https://blake-deng.github.io/Guzhen-Zhongshan/offline.html)后用 Chrome、Edge 或 Safari 打开。约 7.5 MB，已包含场景、脚本、贴图、七期卫星图和三张备用图，无需服务器、地图密钥或网络请求。没有 WebGL 2 的设备也能看历年卫星图和备用渲染图。
 - 本地生成的 Blender 工程已打包材质。推荐 Blender 4.5 或更新版本，在相机视图下切换时间轴第 1 至 8 帧，分别查看核心区、全镇、利和中心、灯都华庭临水别墅、水岸全景、富都花园、大信北侧住宅和海洲沿河民居。
 - 运行 `npm run build` 可生成按米建模的通用 GLB，可导入 Blender 等三维软件。主要地标、商业建筑及住宅组团单独命名，普通建筑按街区分组。地表、绿化、道路、铁路和水系可以独立编辑。
 - [全镇鸟瞰](data/备用视图/2.jpg) · [利和中心近景](data/备用视图/3.jpg) · [政府标准地图原图，粤TS（2023）第013号](https://www.zs.gov.cn/attachment/0/490/490779/2359940.jpg)
@@ -55,15 +57,19 @@ V1.2 在 1,786 段基准路网外另存了 2,598 段估绘线，约 64.24 公里
 
 ## 一起完善地图
 
+想聊旧街巷、分享建模经验或提功能建议，欢迎到[街坊讨论区](https://github.com/Blake-Deng/Guzhen-Zhongshan/discussions)。在[贡献者名单](CONTRIBUTORS.md)查看已参与的朋友和署名方式。
+
 欢迎通过 [Issues](https://github.com/Blake-Deng/Guzhen-Zhongshan/issues) 提供地名、道路、楼栋或年份的纠错线索。想直接改模型，可以 Fork 本仓库，按[贡献指南](CONTRIBUTING.md)修改并提交 Pull Request。
 
 原创代码采用 [MIT 许可](LICENSE)。地图、影像、衍生数据库和第三方依赖分别适用[来源说明](SOURCES.md)及[第三方许可](THIRDPARTY.txt)中的条款。
 
 ## 在 GitHub Pages 发布
 
-仓库已包含构建好的 `docs/`。在 **Settings → Pages** 选择 **Deploy from a branch**，分支选 `main`，目录选 `/docs`，保存。部署成功后，检查页面信息菜单中的数据下载和纠错链接。部署到其他仓库时，请同步修改 `src/release.py` 中的仓库地址和文档链接。
+每个提交到 `main` 的 Pull Request 都会运行 **Map tests and build**。检查覆盖 7 个年份、街景与建筑几何、网页构建和数据包完整性。通过检查并解决评审意见后，由维护者合并。
 
-修改代码或数据后，运行 `npm test` 和 `npm run release`，将源码、`dist/index.html` 和 `docs/` 一起提交。GLB 和 Blender 工程由源码生成，可作为 GitHub Release 附件单独发布。
+合并后，[GitHub Actions](https://github.com/Blake-Deng/Guzhen-Zhongshan/actions/workflows/map.yml) 从 `main` 重新构建 `docs/` 并部署。网站地址不变。工作流不会向仓库回写生成文件，仓库里的 `docs/` 和 `dist/` 保留 V1.3 快照。请通过[线上地图](https://blake-deng.github.io/Guzhen-Zhongshan/)和[数据下载](https://blake-deng.github.io/Guzhen-Zhongshan/guzhen-data.zip)获取最新发布版。
+
+维护者可在 **Actions → Map checks and Pages → Run workflow** 选择 `main` 重新构建、刷新贡献者名单并发布。Pages 的发布来源设为 **GitHub Actions**。Fork 默认不部署到本项目。
 
 ## 本地及云端构建
 
