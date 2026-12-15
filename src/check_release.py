@@ -48,7 +48,12 @@ if 'href="film/"' not in page:
     raise ValueError("Missing film link from the map")
 film = site / "film"
 player = (film / "index.html").read_text(encoding="utf-8")
-for asset in ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt", "compare.html"):
+assets = {"index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt"}
+for directory in (film, root / "film/site"):
+    actual = {p.name for p in directory.iterdir() if not p.name.startswith(".")}
+    if actual != assets:
+        raise ValueError(f"Unexpected film contents in {directory}: {actual ^ assets}")
+for asset in sorted(assets):
     target = film / asset
     if asset != "index.html" and f'"{asset}"' not in player:
         raise ValueError(f"Unlinked film file: {asset}")
@@ -58,4 +63,4 @@ for asset in ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.s
         with target.open("rb") as stream:
             if stream.read(8)[4:] != b"ftyp":
                 raise ValueError(f"Invalid MP4: {asset}")
-print("Film player, both MP4s, subtitles, poster and comparison page verified.")
+print("Film player, both MP4s, subtitles and poster verified.")

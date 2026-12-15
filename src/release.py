@@ -56,13 +56,15 @@ link = (
 # Use the live film URL in the single-file map and a relative link in the site.
 film_url = "https://blake-deng.github.io/Guzhen-Zhongshan/film/"
 page = html.replace(marker, link).replace(film_url, "film/").encode("utf-8")
-film_files = ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt", "compare.html")
+film_files = ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt")
 docs = root / "docs"
 docs.mkdir(exist_ok=True)
 (docs / ".nojekyll").touch()
 (docs / "index.html").write_bytes(page)
 (docs / "guzhen-data.zip").write_bytes(payload.getvalue())
 (docs / "film").mkdir(exist_ok=True)
+# A previous local build can still contain the retired standalone comparison.
+(docs / "film" / "compare.html").unlink(missing_ok=True)
 for asset in film_files:
     copyfile(root / "film/site" / asset, docs / "film" / asset)
 with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as site:

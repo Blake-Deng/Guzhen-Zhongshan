@@ -1,7 +1,8 @@
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from functools import lru_cache
-import numpy as np,subprocess,sys,math,json,os
+import subprocess,sys,json,os
+from timeline import BLACK,FPS,FRAMES,MUTE,original
 os.chdir(Path(__file__).resolve().parent)
 out=Path('../../work/film-output')
 out.mkdir(exist_ok=True,parents=True)
@@ -100,15 +101,29 @@ def verdict(n):
  for x in range(458):
   d.line((x,0,x,200),fill=(9,15,22,int(218*min(x/98,1))))
  d.rectangle([452,0,457,200],gold)
- txt(d,422,38,'砍 价 结 算',28,gold,'rm')
+ txt(d,422,38,'讲 价 结 算',28,gold,'rm')
  d.line((104,70,422,70),(227,243,232,122),2)
  txt(d,107,104,'步数',32,white)
  txt(d,422,105,'+4',44,mint,'rm',latin=True)
- txt(d,107,161,'省下',32,white)
+ txt(d,107,161,'悭咗',32,white)
  txt(d,422,161,'¥ 0' if n else '•••',47,(255,127,96,255) if n else white,'rm',latin=True)
  return im
+@lru_cache(None)
+def censored():
+ # One small speaker with the caption's black edging. Stay clear of the face.
+ im=Image.new('RGBA',(350,104))
+ d=ImageDraw.Draw(im)
+ points=[(39,43),(52,43),(69,29),(69,72),(52,58),(39,58)]
+ for w,col in ((12,black),(5,gold)):
+  d.polygon(points,fill=col)
+  d.line(points+[points[0]],fill=col,width=w,joint='curve')
+  for line in [[(81,41),(101,61)],[(81,61),(101,41)]]:
+   d.line(line,fill=col,width=w)
+ txt(d,211,54,'#@%!',57,white,'mm',4,True)
+ return im
 def overlay(i):
- t=i/24
+ if i>=BLACK:return Image.new('RGB',(W,H),'black')
+ t=original(i/FPS)
  pic=Image.open('frames/%04d.jpg'%i).convert('RGB')
  if t<6.25:
   fade=ramp(t,5.39,5.11)
@@ -116,20 +131,20 @@ def overlay(i):
   label='星光联盟' if t<1.125 else '星光联盟 · 入口' if t<2.5 else '星光联盟 · 中庭' if t<4.875 else '灯饰体验馆'
   blit(pic,placeplate(label),268,885,fade)
   show=ramp(t,1.14,1.37)*ramp(t,3.63,3.42)
-  blit(pic,brief('支线任务','给迪拜的餐厅挑盏灯'),W-552+(1-show)*58,60,show)
+  blit(pic,brief('支线任务','帮迪拜间餐厅拣盏灯'),W-552+(1-show)*58,60,show)
  if 8.13<t<12.05:
   f=ramp(t,8.13,8.32)*ramp(t,12,11.73)
   blit(pic,money('店家报价','¥ 3,000',gold),W-422+45*(1-f),62,f)
   if t>9.2:
    a=ramp(t,9.2,9.38)*f
    blit(pic,money('你的出价','¥ 1,500',mint),W-422+45*(1-a),157,a)
- if 17.05<t:
-  f=ramp(t,17.05,17.34)
+ if 17.05<t<19.28:
+  f=ramp(t,17.05,17.34)*ramp(t,19.28,19.085)
   blit(pic,verdict(t>=18.575),W-527+(1-f)*58,88,f)
  for who,start,end,phrase in cues:
-  if round(start*24)<=i<round(end*24):
+  if round(start*FPS)<=i<round(end*FPS):
    blit(pic,subtitle(phrase),(W-1250)//2,889)
- if i>=465:pic=Image.eval(pic,lambda v:v*(1-(i-464)*.14))
+ if MUTE<=i<BLACK:blit(pic,censored(),(W-350)//2+9,899)
  return pic
 if __name__=='__main__':
  if 'test' in sys.argv:
@@ -137,12 +152,13 @@ if __name__=='__main__':
   for i in [10,31,48,65,78,96,105,112,119,131,145,160]:
    overlay(i).resize((960,540),Image.Resampling.LANCZOS).save(dest/('%04d.jpg'%i),quality=96)
  else:
-  name=out/'古镇买灯记-星光联盟新版.mp4'
+  name=out/'guzhen.mp4'
   # Convert full-range RGB to correctly tagged limited-range BT.709.
-  enc=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','24','-i','pipe:0','-i','mix.wav','-map','0:v:0','-map','1:a:0','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','fast','-crf','16','-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=古镇买灯记 · 砍价绝招',str(name)],stdin=subprocess.PIPE)
-  for i in range(468):
+  enc=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r',str(FPS),'-i','pipe:0','-i','mix.wav','-map','0:v:0','-map','1:a:0','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','fast','-crf','16','-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709','-c:a','aac','-b:a','224k','-movflags','+faststart','-metadata','title=古镇买灯记 · 讲价绝招（粤语消音版）','-metadata:s:a:0','language=yue',str(name)],stdin=subprocess.PIPE)
+  for i in range(FRAMES):
    enc.stdin.write(overlay(i).tobytes())
    if i%64==0:print(i,flush=True)
   enc.stdin.close()
-  assert not enc.wait()
-  (out/'对白.srt').write_bytes(Path('dialogue.srt').read_bytes())
+  if enc.wait():
+   raise SystemExit("FFmpeg failed to encode the film")
+  (out/'dialogue.srt').write_bytes(Path('dialogue.srt').read_bytes())

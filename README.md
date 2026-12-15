@@ -8,9 +8,9 @@
 
 ## 星光联盟短片
 
-[播放《古镇买灯记 · 砍价绝招》](https://blake-deng.github.io/Guzhen-Zhongshan/film/) · [新旧镜头与实景出处](https://blake-deng.github.io/Guzhen-Zhongshan/film/compare.html) · [进入步行街景](https://blake-deng.github.io/Guzhen-Zhongshan/?place=全镇街景&stop=walk) · [制作源码](film/)
+[播放《古镇买灯记 · 讲价绝招》粤语版](https://blake-deng.github.io/Guzhen-Zhongshan/film/) · [实景出处](film/README.md#取材与创作) · [进入步行街景](https://blake-deng.github.io/Guzhen-Zhongshan/?place=全镇街景&stop=walk) · [制作源码](film/)
 
-一位从迪拜来的采购商走进星光联盟，给餐厅挑选吊灯。短片长 19.5 秒，含中文配音和字幕。地图右上角的「短片」可打开播放器，另有手机分享版和字幕下载。影片中的商场内部与灯店属于独立三维场景，地图步行路线位于室外。
+一位从迪拜来的采购商走进星光联盟，给餐厅挑选吊灯。短片长 20 秒，采用粤语配音，画面带粤语字幕。地图右上角的「短片」可打开播放器，另有手机分享版和字幕下载。影片中的商场内部与灯店属于独立三维场景，地图步行路线位于室外。
 
 ## 沿星光联盟步行
 
