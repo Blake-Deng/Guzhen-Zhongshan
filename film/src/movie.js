@@ -102,8 +102,10 @@ const dusk=new T.Scene(),district=makeExterior()
 const sky=new T.HemisphereLight(0xfff8ee,0xd5c5be,1.36),sun=new T.DirectionalLight(0xffeed7,1.43)
 sun.position.set(-5,8,6);dusk.add(district.root,sky,sun)
 const flying=new T.PerspectiveCamera(34.5,16/9,.5,1500)
-function frame(t){
- if(t<1.125){
+function frame(now){
+ const n=Math.round(now*24)
+ const t=now+(n<23?0:n<52?4:n<93?8:n<371?30:36)/24
+ if(n<23){
    district.update(t)
    flying.position.set(-176+10*t,54-1.3*t,213-4*t)
    flying.lookAt(-26+4*t,30,36)
@@ -112,7 +114,7 @@ function frame(t){
  }
 
  const p=(a,b)=>clamp((t-a)/(b-a)),s=(a,b)=>{let v=p(a,b);return v*v*(3-2*v)}
- const gateShot=t<2.5,atrium=t<4.875,entering=t<6.25
+ const gateShot=n<52,atrium=n<93,entering=t<6.25
  portal.visible=!atrium&&entering; gate.root.visible=gateShot;hall.root.visible=atrium;room.root.visible=!atrium
  hall.root.position.set(0,gateShot?-.03:0,gateShot?-18.84:0)
  cut.constant=gateShot?-.17:33; if(atrium){
@@ -124,14 +126,20 @@ function frame(t){
  const lamp=s(7.55,7.96)
  room.update({t,mode:t<7.75?'cool':'warm',power:1-.73*sin(lamp*PI),height:1.66})
  phone.update(t)
- const talk=x=>lips[x]?.[Math.round(t*48)]||0
+ const talk=x=>lips[x]?.[Math.round(now*48)]||0
+ // A delayed double take, an annoyed glance back at the counter and
+ // two sharply accented syllables after the audio cuts.
+ const beat=(a,b)=>Math.exp(-(((now-a)/b)**2))
+ const glare=s(19.13,19.58),swear=s(20.76,20.96)
+ const recoil=beat(17.59,.118)
+ const stress=beat(19.465,.083)+.86*beat(19.718,.101)
  const angle=s(10.435,10.9),back=s(12.58,13.28)
  const walk=s(10.49,10.8)*(1-s(12.45,12.92))
  const dist=1.37*(min(12.68,max(10.66,t))-10.66)
  const z=gateShot?3.12-1.48*t:atrium?12.48-1.41*(t-2.5):entering?1.55-1.49*(t-4.875):-13.42+dist
  const x=gateShot?-.49+.153*t:atrium?-2.01:entering?-.39:-1.76+.23*angle-.078*dist
  K.root.position.set(x,.002,z)
- K.root.rotation.y=entering?PI-(gateShot?.118:0):1.24-1.38*angle+2.19*back-.24*s(18.47,19.07)
+ K.root.rotation.y=entering?PI-(gateShot?.118:0):1.24-1.38*angle+2.19*back-.24*s(18.47,19.07)+.17*s(19.88,20.58)
  key.target.position.set(0,.87,z)
  key.position.set(-3,7.5,z+5)
  const lz=-13.31
@@ -139,11 +147,11 @@ function frame(t){
  L.root.position.set(1.69,.002,lz)
  L.root.rotation.y=-1.16+.37*s(10.7,12.69)-.41*s(14.5,15.24)
  const gest=(name,a,b)=>({gesture:name,phase:p(a,b)})
- const hand=t<7.96?gest('point',6.04,7.93):t<10.48?gest('speak',9.08,10.48):t<13?{}:t<15.3?gest('show',13.02,15.13):gest('think',16.6,18.63)
+ const hand=t<7.96?gest('point',6.04,7.93):t<10.48?gest('speak',9.08,10.48):t<13?{}:t<15.3?gest('show',13.02,15.13):t<18.7?gest('think',16.6,18.63):gest('speak',19.69,21.93)
  const reaction=t<9.23?gest('show',7.22,9.23):t<11?gest('no',9.91,10.87):t<14?gest('wave',11.75,13.81):t<16.9?gest('point',14.15,16.9):gest('yes',18.18,19.5)
- K.pose({t,walk:entering?1:walk,talk:talk('K'),
-    look:entering?.18*sin(t*1.6)+(t>4.875?.34*s(4.88,5.78):0):.29+.39*s(6.14,6.73)*(1-s(7.85,8.56))-.29*angle+.62*s(12.08,12.84)-.31*back+.35*s(14.79,15.45)-.53*s(16.95,17.54)-.72*s(18.25,18.81),
-    tilt:entering?.07+.23*s(2.98,4.63):-.029+.15*s(6.08,6.64)*(1-s(7.91,8.7))-.33*s(14.72,15.39)+.28*s(16.85,17.72)-.1*s(18.5,19.12),...entering?{}:hand})
+ K.pose({t,walk:entering?1:walk,talk:Math.min(1,talk('K')*(1+.29*glare)),irritated:glare,outburst:stress,surprise:recoil,
+    look:entering?.18*sin(t*1.6)+(t>4.875?.34*s(4.88,5.78):0):.29+.39*s(6.14,6.73)*(1-s(7.85,8.56))-.29*angle+.62*s(12.08,12.84)-.31*back+.35*s(14.79,15.45)-.53*s(16.95,17.54)-.72*s(18.25,18.81)+.16*recoil+.32*glare+.115*Math.sin(9.8*(now-17.83))*glare*(1-swear)-.23*swear+.11*stress,
+    tilt:entering?.07+.23*s(2.8,4.1):-.029+.15*s(6.08,6.64)*(1-s(7.91,8.7))-.33*s(14.72,15.39)+.28*s(16.85,17.72)-.1*s(18.5,19.12)+.075*recoil-.11*glare-.06*beat(18.45,.098)+.075*beat(18.85,.098)-.102*stress,...entering?{}:hand})
  L.pose({t,talk:talk('L'),look:-.37+.29*s(10.84,12.45)-.28*s(14.65,15.15),tilt:.042-.28*s(14.39,14.95)+.26*s(16.52,17.3),...reaction})
  buyerMirror(atrium&&(!gateShot||z<.25),gateShot?-.03:0)
  shopperMirror(atrium,0)
@@ -160,7 +168,7 @@ function frame(t){
    let u=p(1.125,2.5)
    cam([-.98+u*.83+.026*sw,1.4+.15*u+.023*bob,z+4.23-2.14*u],[.32-.43*u,2.64-1.35*u,-.32-4.65*u],60-4*u,.006*sw,.00094,.99,[x,1.45,z])
  }else if(atrium){
-   let u=p(2.5,4.875),a=s(2.87,4.68)
+   let u=p(2.5,4.21),a=s(2.71,4.11)
    cam([x+.45+.76*u+.028*sw,1.53+.087*u+.022*bob,z+2.72+.7*u],[.47+8.96*a,2.98+17.83*a,-3.84+1.03*a],63+13*a,.003*sw,.00006,.97)
  }else if(entering){
    let u=p(4.875,6.25)
@@ -193,7 +201,11 @@ function frame(t){
    cam([-1.046+.026*u,1.148-.09*u,-13.421-.029*u],[-1.08,.772,-13.59],33-.8*u,.023,.014,1.14)
  }else{
    let u=p(16.958,19.5)
-   cam([-.056-.26*u,1.605,-11.17+.45*u],[x+.155,1.51+.058*u,z-.021],29-5*u,-.007,.018,1.32,[x,1.58,z])
+   // The HUD clears before the push-in. The final snap is a real lens change.
+   const push=s(19.12,19.52),snap=s(20.802,20.96)
+   cam([-.056-.26*u-.133*push,1.605+.018*push,-11.17+.45*u+.1*push],
+       [x+.155-.106*push,1.51+.058*u+.063*push-.022*stress,z-.021],
+       29-5*u-4.3*push-3.1*snap,-.007+.012*push-.008*stress,.015,1.32,[x,1.6,z])
  }
  shoot(scene,camera,t,focus,blur,bright)
  return renderer.domElement

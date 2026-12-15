@@ -461,7 +461,7 @@ export function makeActor(role){
   root.name=K?'Karim':'Lin'
   root.add(actor);b.arms[0].hand.add(phone)
   const offset=K?0:1.71
-  function pose({t=0,walk=0,talk=0,gesture='idle',phase=.5,look=0,tilt=0}={}){
+  function pose({t=0,walk=0,talk=0,gesture='idle',phase=.5,look=0,tilt=0,irritated=0,outburst=0,surprise=0}={}){
     const a=t*.96*tau+offset,breath=sin(t*2.32+offset),w=clamp(walk),speak=clamp(talk)
     const g=smooth(0,.14,phase)*smooth(1,.82,phase),beat=sin(phase*tau*1.75)
     const laugh=gesture==='laugh'?g:0,nod=gesture==='yes'?g:0,no=gesture==='no'?g:0
@@ -471,18 +471,18 @@ export function makeActor(role){
     b.hips.position.x=.019*w*cos(a)+.009*(1-w)*sin(t*.91+offset)
     b.hips.rotation.set(0,-w*.082*sin(a),.012*cos(a)*w)
     b.spine.rotation.set(.015+.042*w+.023*thinking,.07*w*sin(a),-.009*breath)
-    b.chest.rotation.set(-.016*breath+.03*laugh*sin(20*t),.089*w*sin(a)+.032*beat*g,-.016*cos(a)*w)
+    b.chest.rotation.set(-.016*breath+.03*laugh*sin(20*t)-.024*surprise+.034*outburst,.089*w*sin(a)+.032*beat*g,-.016*cos(a)*w)
     const gaze=look+no*.23*sin(phase*tau*2)+.023*sin(1.72*t+offset)
     const pitch=-tilt+.32*calling-.09*laugh+.16*nod*sin(phase*tau*2)+.018*sin(t*4.6)*speak
     b.neck.rotation.set(pitch*.35,gaze*.34,0)
-    b.head.rotation.set(pitch*.65-.02,gaze*.66,.018*sin(t*1.9+offset)+thinking*.073)
-    b.jaw.rotation.x=.002+.112*speak+.057*laugh
+    b.head.rotation.set(pitch*.65-.02,gaze*.66,.018*sin(t*1.9+offset)+thinking*.073-.058*irritated+.057*outburst)
+    b.jaw.rotation.x=.002+.112*speak+.057*laugh+.042*outburst+.03*surprise
     b.face.position.y=b.face.rest.y-b.head.rest.y+.0019*speak
     const blink=(t+offset+.23)%3.94
     for(const {lid,brow,s} of b.eyes){
-      lid.scale.y=max(.035,1-.986*gauss(blink-2.68,.057)-.38*laugh)
-      brow.position.y=brow.rest.y-b.head.rest.y+.0036*speak+.004*g*(no+nod)+.003*s*thinking
-      brow.rotation.z=s*(-.032*speak-.057*thinking)
+      lid.scale.y=max(.035,1-.986*gauss(blink-2.68,.057)-.38*laugh-.19*irritated-.08*outburst+.09*surprise)
+      brow.position.y=brow.rest.y-b.head.rest.y+.0036*speak+.004*g*(no+nod)+.003*s*thinking+.006*surprise-.0039*irritated+.0018*s*irritated
+      brow.rotation.z=s*(-.032*speak-.057*thinking+.127*irritated+.051*outburst)
     }
     for(const {s,thigh,knee,foot} of b.legs){
       const q=((a/tau+(s<0?.5:0)+.75)%1+1)%1

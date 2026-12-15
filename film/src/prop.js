@@ -24,7 +24,7 @@ export function makePhone(){
    }
    function label(s,y,size){ctx.font='600 '+size+'px "PingFang SC",sans-serif';ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(s,256,y)}
    label(ring?'来电':'中山 · 古镇',149,32)
-   label(ring?'砍价教练':'16:28',258,ring?78:108)
+   label(ring?'讲价教练':'16:28',258,ring?78:108)
    ctx.beginPath();ctx.fillStyle='#030912';ctx.roundRect(189,11,133,30,15);ctx.fill()
    if(ring)for(const k of [-1,1]){
      ctx.save();ctx.translate(256+k*131,884);ctx.fillStyle=k>0?'#23bc71':'#fc524d'
