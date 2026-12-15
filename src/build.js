@@ -147,7 +147,8 @@ async function glb(){
   if(result.issues.numErrors)throw Error('GLB failed to validate')
   writeFileSync('灯都古镇.glb',data)
 }
-if(!process.argv.includes('--web'))await glb()
+const walkPreview=process.argv.includes('--walk')
+if(!walkPreview&&!process.argv.includes('--web'))await glb()
 if(existsSync('src/viewer.js')&&existsSync('src/template.html')){
   const {outputFiles}=await build({entryPoints:['src/viewer.js'],format:'iife',target:'es2020',bundle:true,write:false,minify:true,legalComments:'inline'})
   const notices=[read('LICENSE'),read('THIRDPARTY.txt')].join('\n\n')
@@ -157,7 +158,11 @@ if(existsSync('src/viewer.js')&&existsSync('src/template.html')){
   payload+='const STILLS='+JSON.stringify([1,2,3].map(i=>'data:image/jpeg;base64,'+readFileSync('data/备用视图/'+i+'.jpg').toString('base64')))+';'
   payload+='const ARCHIVE='+JSON.stringify(years.map(y=>'data:image/webp;base64,'+readFileSync('data/history/'+y+'.webp').toString('base64')))+';'
   const html=template.replace('/*BUNDLE*/',()=>payload+outputFiles[0].text.replace(/<\/script/ig,'<\\/script'))
-  writeFileSync('灯都古镇.html',html)
-  mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html',html)
+  if(walkPreview){
+    writeFileSync('work/灯都古镇-步行街景.html',html.replace('<body ', '<body data-walk-preview="true" '))
+  }else{
+    writeFileSync('灯都古镇.html',html)
+    mkdirSync('dist',{recursive:true});writeFileSync('dist/index.html',html)
+  }
   console.log('HTML',Buffer.byteLength(html))
 }

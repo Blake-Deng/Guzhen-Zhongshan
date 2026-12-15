@@ -6,9 +6,11 @@ import {makeModel} from './model.js'
 import {townAt,years,firstYear} from './history.js'
 import {crown} from './diamond.js'
 import {shops} from './retail.js'
-import {viewpoints} from './street-view.js'
+import {feet} from './forecourt-visitors.js'
+import {planterFeet} from './window-details.js'
+import {viewpoints,walkPoint} from './street-view.js'
 import {shopRows,roadName} from './neighbourhood.js'
-import {bays,catalog,fronts,origin} from './showrooms.js'
+import {bays,catalog,fronts,origin,pendantPoints} from './showrooms.js'
 import {estateIDs,residences} from './estates.js'
 import {homeYears} from './homes.js'
 import {districtHomes,workshops,replacements} from './districts.js'
@@ -32,7 +34,11 @@ assert(north[1]<south[1]&&north[2]===305&&south[2]===42)
 assert(!raw.landmarks['利和灯博中心'])
 const panel=fronts.find(b=>b.name==='万腾灯博')
 assert(origin(panel,0,2.86)[0]<panel.x,'West sign must face outwards')
-assert.equal(new Set(viewpoints.map(p=>p[0])).size,48)
+assert.equal(new Set(viewpoints.map(p=>p[0])).size,52)
+assert.equal(viewpoints.length,52)
+assert.equal(viewpoints.slice(-4).filter(v=>v[3]===.58+1.65).length,4)
+const [x0,z0]=walkPoint(-73),[x1,z1]=walkPoint(78)
+assert(Math.abs(Math.hypot(x0-x1,z0-z1)-151)<1e-6)
 assert(viewpoints.every(p=>p.slice(2,10).every(Number.isFinite)))
 assert(viewpoints.some(([slug,name])=>slug==='wanteng'&&name==='万腾灯博'))
 assert.equal(raw.blocks.styles.length,raw.build.length)
@@ -145,6 +151,21 @@ const {pickedHouse}=await import('./nearby.js')
 assert.equal(raw.plans.length,raw.build.length)
 assert.equal(raw.count,raw.build.length+Object.keys(raw.landmarks).length)
 const town=townAt(raw,2026),grid=detailsGrid(town)
+// Browser-only batches are not in the GLB meshes validated above.
+const web=makeModel(town,true)
+for(const kind of ['canopy','visitor']){
+  const m=web.find(m=>m.kind===kind)
+  assert(m&&m.pos.length&&m.pos.every(Number.isFinite)&&m.norm.every(Number.isFinite))
+  assert(m.ind.every(i=>i*3<m.pos.length))
+  if(kind==='canopy')assert(m.uv.length*3===m.pos.length*2&&m.uv.every(n=>n>=0&&n<=1))
+}
+assert.equal(feet.length,24)
+assert.equal(planterFeet.length,7)
+assert(pendantPoints.length>0&&pendantPoints.length%3===0&&pendantPoints.every(Number.isFinite))
+for(const [x,z] of [...feet,...planterFeet]){
+  const distance=Math.abs((x-x0)*(z1-z0)-(z-z0)*(x1-x0))/151
+  assert(distance>1.5,'Walkway overlaps an object')
+}
 const seen=new Set(bespoke)
 let faces=0
 for(const ids of grid.values()){

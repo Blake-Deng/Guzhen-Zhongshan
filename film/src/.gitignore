@@ -1,0 +1,10 @@
+/frames/
+/proof/
+/inspect/
+/bundle.js
+/kokoro*/
+/*.json
+!/lips.json
+/*.wav
+!/line[0-9].wav
+/*.srt

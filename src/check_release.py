@@ -1,6 +1,7 @@
 """Check the new map, its embedded model and the public data ZIP."""
 import base64
 import gzip
+from filecmp import cmp
 import json
 from pathlib import Path
 import re
@@ -42,3 +43,19 @@ with ZipFile(site / "guzhen-data.zip") as archive:
         if name.endswith((".json", ".geojson", ".webp")) and archive.read(name) != (root / name).read_bytes():
             raise ValueError(f"Stale data in ZIP: {name}")
     print(f"Map and offline HTML verified. ZIP contains {len(archive.namelist())} files.")
+
+if 'href="film/"' not in page:
+    raise ValueError("Missing film link from the map")
+film = site / "film"
+player = (film / "index.html").read_text(encoding="utf-8")
+for asset in ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt", "compare.html"):
+    target = film / asset
+    if asset != "index.html" and f'"{asset}"' not in player:
+        raise ValueError(f"Unlinked film file: {asset}")
+    if not cmp(target, root / "film/site" / asset, shallow=False):
+        raise ValueError(f"Stale film file: {asset}")
+    if target.suffix == ".mp4":
+        with target.open("rb") as stream:
+            if stream.read(8)[4:] != b"ftyp":
+                raise ValueError(f"Invalid MP4: {asset}")
+print("Film player, both MP4s, subtitles, poster and comparison page verified.")

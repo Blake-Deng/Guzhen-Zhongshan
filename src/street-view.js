@@ -1,3 +1,15 @@
+import {origin,westFace} from './showrooms.js'
+
+// A straight, clear strip on the forecourt, between display windows and
+// scooter parking. Keep all camera positions in the same frame as the bays.
+const eye=.58+1.65
+export const walkPoint=u=>origin(westFace,u,10.35)
+const walkStops=[
+  ['walk','沿街看灯',69,59.8,3.12,3.1],
+  ['entrance','西门雨棚',22,-2,5.7,2.8],
+  ['treeline','大道树影',-9,-45,3.2,30],
+  ['lookback','回望南街',-62,-35,3.9,3.2]
+]
 // Eye position and sightline in the town's local coordinates. A fixed eye
 // lets visitors pan across a shop without orbiting through its wall.
 export const viewpoints=[
@@ -48,25 +60,58 @@ export const viewpoints=[
   ['beihai','北海工业区',-2030,111,-5772,-2158,6,-5905,60,46,'北海'],
   ['huanzhen','环镇北路北侧厂区',60,132,-5349,178,7,-5512,63,48,'环镇北路'],
   ['caosan','曹三工业大道厂区',1857,95,-245,1717,7,-337,60,47,'曹三工业'],
-  ['caoan','曹安南路东侧厂区',2131,162,-1119,2277,11,-1319,63,48,'曹安南路']
+  ['caoan','曹安南路东侧厂区',2131,162,-1119,2277,11,-1319,63,48,'曹安南路'],
+  ...walkStops.map(([key,name,u,target,h,v])=>{
+    const [x,z]=walkPoint(u),[tx,tz]=origin(westFace,target,v)
+    return [key,name,x,eye,z,tx,h,tz,key==='walk'?86:69,52]
+  })
 ]
 export function streetCamera(stage,cam,controls,icon,redraw,exit){
   const el=id=>document.getElementById(id)
   const panels=el('streetButtons'),play=el('playStreet'),places=el('districts')
-  const region=['中兴大道','灯都商圈','公园会展','城南沿江','曹步片区','海洲片区','灯都华庭','住宅小区','村居街巷','楼盘近景','曹步与海洲住宅','海洲与曹步厂区']
+  const region=['中兴大道','灯都商圈','公园会展','城南沿江','曹步片区','海洲片区','灯都华庭','住宅小区','村居街巷','楼盘近景','曹步与海洲住宅','海洲与曹步厂区','星光联盟西侧']
   const count=viewpoints.length
+  const firstWalk=count-walkStops.length,steps=el('walkSteps')
+  const north=el('walkNorth'),south=el('walkSouth')
+  let at=0,destination=0,frame=0,last=0
+  function halt(){
+    cancelAnimationFrame(frame);frame=0;destination=at
+  }
+  function advance(now){
+    const step=Math.min(.1,(now-last)/1000)*2.4
+    last=now
+    at+=Math.max(-step,Math.min(step,destination-at))
+    if(Math.abs(destination-at)<.001)at=destination
+    north.disabled=at<=-73;south.disabled=at>=78
+    aim()
+    frame=at===destination?0:requestAnimationFrame(advance)
+  }
+  function stride(dir){
+    if(current<firstWalk)return
+    pause()
+    destination=Math.max(-73,Math.min(78,at+dir*4))
+    if(!frame){last=performance.now();frame=requestAnimationFrame(advance)}
+  }
+  north.onclick=()=>stride(-1);south.onclick=()=>stride(1)
   const pad=n=>String(n).padStart(2,'0')
   const pointers=new Map()
   let current=-1,yaw=0,pitch=0,fov=60,timer=0
   function aim(){
-    const [, ,x,y,z]=viewpoints[current]
+    let [, ,x,y,z]=viewpoints[current]
+    if(current>=firstWalk)[x,z]=walkPoint(at)
     cam.position.set(x,y,z)
     const len=64*Math.cos(pitch)
     controls.target.set(x+len*Math.sin(yaw),y+64*Math.sin(pitch),z-len*Math.cos(yaw))
     cam.lookAt(controls.target);cam.fov=fov;cam.updateProjectionMatrix();redraw()
   }
   function show(index){
+    halt()
     current=index
+    steps.hidden=index<firstWalk
+    if(!steps.hidden){
+      at=destination=walkStops[index-firstWalk][2]
+      north.disabled=south.disabled=false
+    }
     const group=Math.floor(index/4)
     for(const [i,b] of [...places.children].entries())
       b.setAttribute('aria-pressed',String(i===group))
@@ -80,7 +125,7 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
       b.setAttribute('aria-label',title)
       b.setAttribute('aria-pressed',String(index===j))
     }
-    el('districtLabel').textContent='古镇镇 · '+region[group]
+    el('districtLabel').textContent=(index>=firstWalk?'步行 · ':'古镇镇 · ')+region[group]
     el('streetTitle').textContent=name
     el('streetIndex').textContent=pad(index+1)+' / '+count
     aim()
@@ -90,7 +135,7 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
     play.innerHTML=icon('play',16);play.setAttribute('aria-label','自动切换街景')
     play.title='自动切换街景';play.setAttribute('aria-pressed','false')
   }
-  for(const [i,label] of ['中兴','商圈','会展','城南','曹步','海洲','华庭','住宅','村居','楼盘','街坊','厂区'].entries()){
+  for(const [i,label] of ['中兴','商圈','会展','城南','曹步','海洲','华庭','住宅','村居','楼盘','街坊','厂区','步行'].entries()){
     const btn=document.createElement('button')
     btn.textContent=label;btn.title=region[i];btn.dataset.region=i
     btn.onclick=()=>{pause();show(i*4)}
@@ -103,6 +148,7 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
   }
   play.onclick=()=>{
     if(timer)return pause()
+    halt()
     play.innerHTML=icon('stop',16);play.setAttribute('aria-label','停止切换')
     play.title='停止切换';play.setAttribute('aria-pressed','true')
     timer=setInterval(()=>{if(!document.hidden&&!el('info').open)show((current+1)%count)},6400)
@@ -144,6 +190,7 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
   return {
     get keyName(){return viewpoints[current]?.[0]},
     get centre(){
+      if(current>=firstWalk)return walkPoint(at)
       const v=viewpoints[current]
       return v?[v[5],v[7]]:[-42,118]
     },
@@ -154,11 +201,15 @@ export function streetCamera(stage,cam,controls,icon,redraw,exit){
     },
     close(){
       if(current<0)return
-      pause();current=-1;pointers.clear();document.body.classList.remove('onStreet')
+      halt();pause();current=-1;pointers.clear();document.body.classList.remove('onStreet')
       cam.fov=38;cam.updateProjectionMatrix();controls.enabled=true
     },
-    resize(){if(current>=0)show(current)},
+    resize(){
+      if(current>=0){fov=viewpoints[current][cam.aspect<.86?8:9];aim()}
+    },
     key(k){
+      if(k==='ArrowUp'||k.toLowerCase()==='w')stride(-1)
+      if(k==='ArrowDown'||k.toLowerCase()==='s')stride(1)
       if(k==='Escape')exit()
       if(k==='ArrowRight'||k==='ArrowLeft'){pause();show((current+(k==='ArrowLeft'?count-1:1))%count)}
       if(k==='+'||k==='=')zoom(.82)

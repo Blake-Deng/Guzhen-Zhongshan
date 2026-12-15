@@ -1,6 +1,7 @@
 """Build a static site with a separate download for the derivative map data."""
 from io import BytesIO
 from pathlib import Path
+from shutil import copyfile
 import os
 import re
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED, ZIP_STORED
@@ -52,13 +53,22 @@ link = (
     f'<p><a href="{repo}/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener">共建者名单与署名</a> · '
     f'<a href="{repo}/graphs/contributors" target="_blank" rel="noopener">GitHub 贡献记录</a></p></details>'
 )
-page = html.replace(marker, link).encode("utf-8")
+# Use the live film URL in the single-file map and a relative link in the site.
+film_url = "https://blake-deng.github.io/Guzhen-Zhongshan/film/"
+page = html.replace(marker, link).replace(film_url, "film/").encode("utf-8")
+film_files = ("index.html", "poster.jpg", "guzhen.mp4", "share.mp4", "dialogue.srt", "compare.html")
 docs = root / "docs"
 docs.mkdir(exist_ok=True)
 (docs / ".nojekyll").touch()
 (docs / "index.html").write_bytes(page)
 (docs / "guzhen-data.zip").write_bytes(payload.getvalue())
+(docs / "film").mkdir(exist_ok=True)
+for asset in film_files:
+    copyfile(root / "film/site" / asset, docs / "film" / asset)
 with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as site:
     site.writestr("index.html", page)
     site.writestr("guzhen-data.zip", payload.getvalue(), compress_type=ZIP_STORED)
+    for asset in film_files:
+        site.write(docs / "film" / asset, f"film/{asset}",
+                   compress_type=ZIP_STORED if asset.endswith((".jpg", ".mp4")) else ZIP_DEFLATED)
 print(output, output.stat().st_size, "bytes")

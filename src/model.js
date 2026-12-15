@@ -7,6 +7,8 @@ import {replacements} from './districts.js'
 import {buildWorkshops} from './workshops.js'
 import {avenueMalls} from './avenue-malls.js'
 import {showrooms} from './showrooms.js'
+import {visitors} from './forecourt-visitors.js'
+import {windowDetails} from './window-details.js'
 import {parkedBikes} from './scooters.js'
 import {laneMask,drawLanes} from './lanes.js'
 import {streets,avenueTree} from './streets.js'
@@ -43,7 +45,7 @@ export function ellipse(x,z,w,d,ang=0,count=32){
 export const scale=(p,x,z,s)=>p.map(a=>a.map((v,i)=>v*s+(1-s)*(i%2?z:x)))
 export const tile=(x,z)=>Math.floor((x+4000)/2000)+'-'+Math.floor((z+8000)/2000)
 export class Mesh {
-  constructor(name,kind){this.name=name;this.kind=kind;this.pos=[];this.norm=[];this.col=[];this.ind=[];this.uv=['village','wall','glass','shed','clay','sheet','solar','shutter','grove'].includes(kind)?[]:null}
+  constructor(name,kind){this.name=name;this.kind=kind;this.pos=[];this.norm=[];this.col=[];this.ind=[];this.uv=['village','wall','glass','shed','clay','sheet','solar','shutter','grove','canopy'].includes(kind)?[]:null}
   v(x,y,z,n,m,k,c,u=0,v=0){
     this.pos.push(x,y,z);this.norm.push(n,m,k);let q=rgb(c);this.col.push(q[0],q[1],q[2]);if(this.uv)this.uv.push(u,v)
   }
@@ -176,7 +178,7 @@ export function makeModel(d,web=false){
     water.cap(p,.47,0x5eafbd)
     for(let r of p)shore.strip(r.concat(r.slice(0,2)),.39,6,0xc7d9c1)
   }
-  streets(d,batch)
+  streets(d,batch,web)
   drawLanes(d,batch)
   const viaduct=batch('广珠城际 · 江门线'),rail=batch('钢轨','line')
   for(let i=2;i<d.rail.length;i+=2){
@@ -258,6 +260,7 @@ export function makeModel(d,web=false){
     avenueMalls(d,batch)
     showrooms(batch)
     parkedBikes(d,batch)
+    if(web){windowDetails(batch);visitors(batch)}
   }
   const out=[]
   for(const [key,m] of layers){if(m.ind.length)out.push(m.finish());layers.delete(key)}
