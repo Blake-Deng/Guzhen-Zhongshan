@@ -209,7 +209,7 @@ button:disabled{opacity:.48;cursor:default}
 #leaveStreet{top:var(--margin);left:var(--margin);height:47px;gap:8px;padding:0 16px;font-size:14px;font-weight:600;z-index:2}
 #leaveStreet svg{height:17px;width:17px}
 #walk::before{content:"";position:absolute;inset:auto 0 0;height:210px;pointer-events:none;background:linear-gradient(0deg,rgba(5,14,20,.84),rgba(7,17,24,.46) 44%,transparent)}
-#streetControls{position:absolute;left:50%;transform:translateX(-50%);width:min(526px,calc(100vw - 28px));bottom:calc(28px + env(safe-area-inset-bottom));color:#fff}
+#streetControls{position:absolute;left:50%;transform:translateX(-50%);width:min(610px,calc(100vw - 22px));bottom:calc(28px + env(safe-area-inset-bottom));color:#fff}
 #streetNow{display:flex;align-items:flex-end;justify-content:space-between;margin:0 5px 13px;text-shadow:0 1px 7px #07121caa}
 #streetNow b{font-size:24px;display:block;letter-spacing:1.2px;line-height:1.25}
 #streetNow small{display:flex;align-items:center;gap:5px;font-weight:550;font-size:12px;letter-spacing:1.6px;margin-bottom:6px}
@@ -246,7 +246,14 @@ button:disabled{opacity:.48;cursor:default}
 @media(max-width:550px){#districts button{height:31px;font-size:13px}#streetButtons button{padding:0;font-size:clamp(10px,3.1vw,13px)}}
 @media(max-height:525px){#districts{padding:2px 3px}#districts button{height:28px}#streetControls{bottom:20px}#walk::before{height:123px}#streetTabs button{height:34px}}
 @media(max-width:500px){#districts{gap:1px;padding-inline:3px}#districts button{font-size:clamp(11px,3.13vw,13px);letter-spacing:0}}
-@media(max-width:470px){#districts{display:grid;grid-template-columns:repeat(6,1fr)}#districts button{height:27px}}
+#districts button[data-region="12"]{order:-1;color:#ffda9b}
+#walkSteps{display:flex;gap:3px;padding:4px;border-radius:14px;background:#102633e8;box-shadow:0 3px 16px #10263026}
+#walkSteps button{padding:0 13px;height:36px;color:#fff;border-radius:10px;font-size:14px;letter-spacing:1px}
+#walkSteps button:hover{background:#ffffff21}
+#walkSteps button:disabled{opacity:.4}
+#streetNow:has(#walkSteps:not([hidden])) #streetIndex{display:none}
+@media(max-width:550px){#districts{display:flex;flex-wrap:wrap;gap:2px}#districts button{height:28px;flex:1 0 13%}#walkSteps button{padding:0 8px;font-size:13px}#streetNow small{letter-spacing:.5px}}
+@media(max-height:525px){#streetNow:has(#walkSteps:not([hidden])){display:flex;justify-content:end;margin:0 0 6px}#streetNow:has(#walkSteps:not([hidden]))>div:first-child{display:none}}
 /* In road comparison mode the timeline expands into the space used by the tour. */
 .onLanes #dock{display:none}
 .onLanes #history{bottom:37px}
@@ -288,6 +295,12 @@ button:disabled{opacity:.48;cursor:default}
  .onLanes #side{bottom:168px}
 }
 @media(max-height:425px){.onLanes #side{display:none}}
+#filmLink{display:flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:650;padding:0 10px;height:37px;border-radius:10px}
+#filmLink:hover,#filmLink:focus-visible{background:var(--thin)}
+#filmLink svg{width:16px;height:16px}
+@media(max-width:680px){#filmLink{padding:0 6px;gap:3px;font-size:12px;height:33px}}
+@media(max-width:455px){#lighting #day svg,#lighting #night svg,#filmLink svg{display:none}#lighting button{padding:0 6px}}
+@media(max-width:358px){#lighting button,#filmLink{padding:0 4px}#lighting .split{margin:0 1px}}
 </style>
 </head>
 <body class="noselect">
@@ -297,7 +310,7 @@ button:disabled{opacity:.48;cursor:default}
 <section id="walk" aria-label="全镇街景">
   <button id="leaveStreet" class="panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 5-7 7 7 7M6 12h15"/></svg>返回地图</button>
   <div id="streetControls">
-    <div id="streetNow"><div><small><i data-ic="pin"></i><span id="districtLabel"></span></small><b id="streetTitle" aria-live="polite">星光联盟</b></div><span id="streetIndex"></span></div>
+    <div id="streetNow"><div><small><i data-ic="pin"></i><span id="districtLabel"></span></small><b id="streetTitle" aria-live="polite">星光联盟</b></div><nav id="walkSteps" aria-label="步行方向" hidden><button id="walkNorth" title="向北走四米（W 或 ↑）">向北</button><button id="walkSouth" title="向南走四米（S 或 ↓）">向南</button></nav><span id="streetIndex"></span></div>
     <nav id="districts" aria-label="街景分区"></nav>
     <div id="streetTabs"><button id="playStreet"></button><nav id="streetButtons" aria-label="选择街景"></nav></div>
   </div>
@@ -310,7 +323,7 @@ button:disabled{opacity:.48;cursor:default}
 <nav id="filters" aria-label="地点分类"><button>全部</button><button>商场</button><button>楼盘</button><button>其他</button><button>道路</button><button>海洲</button><button>曹步</button></nav>
 <div id="resultList"></div></div></div>
 <div class="panel" id="view"><button id="home" aria-pressed="true"><i data-ic="cube"></i>核心区</button><button id="all"><i data-ic="extent"></i>全镇</button><button id="plan"><i data-ic="map"></i>俯视</button></div>
-<div class="panel" id="lighting"><button id="day" aria-pressed="true"><i data-ic="sun"></i>日景</button><button id="night"><i data-ic="moon"></i>夜景</button><div class="split"></div><button id="about" title="操作与数据来源" aria-label="操作与数据来源"><i data-ic="info"></i></button></div>
+<div class="panel" id="lighting"><a id="filmLink" href="https://blake-deng.github.io/Guzhen-Zhongshan/film/" aria-label="观看短片《古镇买灯记》" title="观看《古镇买灯记》"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.9a1 1 0 0 1 1.5-.87l11 7.1a1.04 1.04 0 0 1 0 1.74l-11 7.1A1 1 0 0 1 5 17.1z"/></svg>短片</a><div class="split"></div><button id="day" aria-pressed="true"><i data-ic="sun"></i>日景</button><button id="night"><i data-ic="moon"></i>夜景</button><div class="split"></div><button id="about" title="操作与数据来源" aria-label="操作与数据来源"><i data-ic="info"></i></button></div>
 <div class="panel" id="mini"><canvas id="map" width="297" height="483" aria-label="全镇定位图，单击切换区域"></canvas><span>古镇镇</span></div>
 <div id="side">
 <button id="compass" class="panel" title="朝北" aria-label="朝北"><svg id="north" viewBox="0 0 40 40" fill="currentColor"><text x="20" y="10" text-anchor="middle" font-size="10" font-weight="700">N</text><path d="M20 12 26 31 20 27 14 31Z" fill="#e45e3b"/><path d="M20 12 20 27 14 31Z" fill="#a63020"/></svg></button>
@@ -353,7 +366,7 @@ button:disabled{opacity:.48;cursor:default}
 <p>在 2026 年三维图中点「路网」，选择「村巷」「厂区」或「小区」俯视示例。拖动平移，用「原路」「补绘」在同一位置对照。青绿色表示本版补绘的支路。点线段可查看编号、估宽及推断依据，点「定位链接」可打开该段的独立网址。点「收起」恢复普通路面颜色。</p>
 <p>补绘以 Li 等人的 <a href="https://doi.org/10.5281/zenodo.7709281" target="_blank" rel="noopener">SinoLC-1 华南（CC BY 4.0）</a> 1 米级 AI 地表分类为线索，结合建筑轮廓与 2026 年 Sentinel-2 影像推断。古镇范围内的分类底图主要拍摄于 2018 年，南侧小部分为 2021 年。道路位置、宽度和连通情况均为估绘，无法确认开通年份、门禁或通行权，不能用于导航。</p>
 <h3>全镇街景</h3>
-<p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 48 个视角。点「街坊」看富都花园、大信北侧住宅和海洲村屋，点「厂区」看北海、环镇北路、曹三和曹安南路。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
+<p>在 2025 或 2026 年的三维图里点「全镇街景」，选分区查看 52 个视角。点「步行」进入星光联盟西侧，按「向北」「向南」或键盘 W、S 沿街移动。点「街坊」看富都花园、大信北侧住宅和海洲村屋，点「厂区」看北海、环镇北路、曹三和曹安南路。点「华庭」看水岸别墅、联排和高层，点「住宅」看另外四个小区。点「村居」或「楼盘」可看不同街区的住宅近景。拖动画面转头，双指或滚轮缩放。点底部按钮切换视角，点三角按钮自动轮播，点左上角「返回地图」回到当前地点上空。</p>
 <p>两年共用街区细节。住宅按公开轮廓及屋顶布局估建，水岸、层数、门窗和庭院均为示意。商场立面参考公开资料估建，未核实的店铺按品类示意，灯箱为自行设计。灯光、车流与车牌均为模拟。</p>
 <h3>2000 至 2026 年的古镇</h3>
 <p>点年份可在同一机位看变化。点播放依次切换七个年份，点「卫星图」对照当期遥感影像。点「水塘」依次定位十处水面变化区域，建议比较 2020、2025 和 2026 年。水面减少也可能源于排水、季节或覆盖物，未逐塘确认填平。</p>
@@ -363,7 +376,7 @@ button:disabled{opacity:.48;cursor:default}
 <p>点击搜索框可按商场、楼盘分类，也可以点「海洲」或「曹步」浏览当地的村落、工业区和住宅。标注会随缩放自动避让。点击地标可飞到近景，点普通楼房可看近景，在附近拖动就能查看门窗、阳台和屋顶。双击场景可重新定位。拖动旋转，右键或双指平移，滚轮或双指缩放。方向键也可以平移。点击左下角小地图即可跨区移动。</p>
 <p>按 / 搜索，按 H 隐藏界面，按 Esc 结束漫游。点指南针恢复朝北。</p>
 <h3>模型说明</h3>
-<p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，住宅排布、玻璃反射、招牌和车流均为示意。地图仅收录有资料可定位的部分地点，标有“附近”的地点按站名或地址近似定位。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
+<p>这是分层三维概念模型。利和中心按<a target="_blank" href="https://www.zs.gov.cn/zszjj/gkmlpt/content/2/2526/post_2526248.html">公开的 305 米</a>建模。其余楼高多为估算，住宅排布、行人、招牌、铺装和车流均为示意。步行段的玻璃反射来自模型中的对街场景。地图仅收录有资料可定位的部分地点，标有“附近”的地点按站名或地址近似定位。各类资料年份不同，存在缺楼、偏移及合并。地面按平面处理，仅供空间浏览。</p>
 <p><a href="https://www.openstreetmap.org/relation/5668294" target="_blank">OpenStreetMap</a> · <a href="https://docs.overturemaps.org/guides/buildings/" target="_blank">Overture Maps</a>（ODbL）<br><a href="https://doi.org/10.5281/zenodo.8174931" target="_blank">East Asian Buildings</a> · <a href="https://doi.org/10.6084/m9.figshare.27992417.v7" target="_blank">CMAB, Zhang 等</a> · <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank">ESA WorldCover 2021</a>（CC BY 4.0）</p>
 <p><a href="https://www.zs.gov.cn/zrzyj/tpxw/content/post_2359940.html" target="_blank">中山市自然资源局标准地图 · 附件 24</a></p>
 <p>楼盘位置参考房天下与 Esri World Imagery（Esri、Vantor、Earthstar Geographics、GIS User Community）。部分地点来自 Overture Maps Places · Meta。</p>

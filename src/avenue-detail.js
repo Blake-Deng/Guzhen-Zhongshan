@@ -1,5 +1,6 @@
 // The two mapped carriageways are not quite parallel. Trace the island
 // halfway between them rather than assuming a constant median width.
+import {leafSprays} from './avenue-canopy.js'
 import {rect,ellipse,shade} from './model.js'
 const {sin,cos,PI,hypot,atan2,max,min,abs}=Math
 const iron=0x344655,steel=0x889596,brass=0xc88d42,led=0xffe8af
@@ -47,8 +48,12 @@ export function avenueLamp(poles,light,x,y,z,dx,dz){
 
 // Use irregular rings instead of a single angular equator in the street
 // close-ups. All variation is deterministic and local to each plant.
-function crown(mesh,x,y,z,r,h,c,phase){
+function crown(mesh,x,y,z,r,h,c,phase,batch){
   const close=z>-30&&z<320,base=mesh.pos.length/3
+  if(close&&batch){
+    leafSprays(batch,x,y,z,r,h,c,phase)
+    r*=h>1?.65:.74;h*=h>1?.67:.72;c=shade(c,.6)
+  }
   const n=close?(h>1?9:6):6,rows=close?(h>1?3:2):1
   mesh.v(x,y+h,z,0,1,0,shade(c,1.21))
   for(let j=0;j<rows;j++){
@@ -67,7 +72,7 @@ function crown(mesh,x,y,z,r,h,c,phase){
   mesh.v(x,y-h,z,0,-1,0,shade(c,.28))
   const end=base+1+n*rows
   for(let i=0;i<n;i++)mesh.ind.push(end,end-n+i,end-n+(i+1)%n)
-  if(!close)return
+  if(!close||batch)return
   // Leaf sprays at the perimeter break up the silhouette and provide
   // highlights at the top of each crown, including the median planting.
   const sprays=h>1?30:14
@@ -116,7 +121,7 @@ function palm(mesh,x,z,h,phase){
     }
   }
 }
-function tree(mesh,x,z,i){
+function tree(mesh,x,z,i,batch){
   const h=5.8+sin(i*4.21)*.92
   mesh.shell(ellipse(x,z,.43,.43,0,6),.85,h,0x624d3c)
   if(z>-30&&z<320){
@@ -136,7 +141,7 @@ function tree(mesh,x,z,i){
   for(let j=0;j<8;j++){
     const a=i+2.4*j,l=j===0?0:1.48+.28*cos(4*a)
     crown(mesh,x+cos(a)*l,h+(j===0?1.21:.52*sin(2*a)),z+sin(a)*l,
-      1.72+.31*sin(3*a),1.62+.31*cos(a),[0x498456,0x467647,0x357255,0x639349][j%4],a)
+      1.72+.31*sin(3*a),1.62+.31*cos(a),[0x498456,0x467647,0x357255,0x639349][j%4],a,batch)
   }
 }
 function bench(solid,at){
@@ -149,7 +154,8 @@ function bench(solid,at){
   solid.block(at(1.96,0,.65,.59),1.82,1.89,steel)
 }
 
-export function avenue(batch,ways,lamps,inRoad){
+export function avenue(batch,ways,lamps,inRoad,web){
+  const canopy=web?batch:null
   const west=[],east=[]
   for(const [,w,a] of ways)for(let i=2;i<a.length;i+=2){
     const x=a[i-2],z=a[i-1],u=a[i],v=a[i+1]
@@ -184,7 +190,7 @@ export function avenue(batch,ways,lamps,inRoad){
           const f=j/L
           const spread=min(width*.37,1.37),height=.5+.085*sin(3.23*j)+.045*cos(j*7)
           const tint=sin(j*.39)>0?0x4e783a:0x44713d
-          crown(leaves,x+(u-x)*f,1.21,z+(v-z)*f,spread,height,tint,j)
+          crown(leaves,x+(u-x)*f,1.21,z+(v-z)*f,spread,height,tint,j,canopy)
         }
       }
       for(const side of [-1,1]){
@@ -212,12 +218,12 @@ export function avenue(batch,ways,lamps,inRoad){
           pavement.cap(box(j,7.52,2.19,1.28),1.055,0x675f4d)
           // Keep the western shop signs visible over the planting bed.
           if(px>-85&&px<-62&&pz>75&&pz<112)
-            crown(leaves,px,1.51,pz,.71,.63,0x548445,i+1)
+            crown(leaves,px,1.51,pz,.71,.63,0x548445,i+1,canopy)
           else if(z<420&&i%3===1)palm(leaves,px,pz,7.1+sin(i),i)
-          else tree(leaves,px,pz,i)
+          else tree(leaves,px,pz,i,canopy)
           for(let step of [-.81,.81]){
             const [tx,tz]=at(j+step,7.52)
-            crown(leaves,tx,1.36,tz,.52,.48,0x6b9347,i)
+            crown(leaves,tx,1.36,tz,.52,.48,0x6b9347,i,canopy)
           }
           if(i%3===1&&j+7<len&&z<420){
             const [p,q]=at(j+5,7.41)

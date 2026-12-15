@@ -32,7 +32,8 @@ function row(name,x,z,angle,w,ids){
 }
 const a=.084
 // Tangent lines of the three visible outside faces of the rounded plan.
-row(star,82.3-79.5*cos(a),93.75-79.5*sin(a),-PI/2-a,12,
+export const westFace={x:82.3-79.5*cos(a),z:93.75-79.5*sin(a),angle:-PI/2-a,c:-sin(a),s:-cos(a)}
+row(star,westFace.x,westFace.z,westFace.angle,12,
     [6,7,1,0,3,4,11,11,11,9,5,8,3,2,14])
 row(star,82.3-102.5*sin(a),93.75+102.5*cos(a),-a,12.5,
     [9,1,6,7,2,13,13,8,0,3,4])
@@ -181,7 +182,11 @@ function forecourt(batch){
     led.shell(ellipse(x,z,.225,.225,0,8),1.2,1.27,0xffd996)
   }
 }
+// A small amount of light scatters around each west-facing pendant.
+// Store the actual centres for a single additive batch in the web viewer.
+export const pendantPoints=[]
 export function showrooms(batch){
+  pendantPoints.length=0
   entrances(batch)
   forecourt(batch)
   const plaza=batch('星光联盟 · 广场','paving'),posts=batch('中兴大道 · 路牌')
@@ -241,6 +246,13 @@ export function showrooms(batch){
       // Hanging clusters of glass globes, linear pendants and pleated shades.
       if(id===3&&side===1){
         chandelier(b,u,2.04,2.22,structure,lamp)
+        if(name===star&&b.s<-.99){
+          for(let k=0;k<14;k++){
+            const r=.136*Math.sqrt(k),a=k*2.4
+            const [x,z]=origin(b,u+r*cos(a),2.19+r*sin(a))
+            pendantPoints.push(x,2.18+k*.082+.14*sin(k*.93),z)
+          }
+        }
         box(u,1.07,span*.95,.15,1.11,1.15,warm,lamp)
         continue
       }
@@ -249,6 +261,10 @@ export function showrooms(batch){
         const U=u+j*span*.255,V=2.01+(j===0?.19:0)
         const h=2.28+Math.abs(j)*.32+(i*5+id+j+3)%4*.14
         const pt=origin(b,U,V)
+        if(name===star&&b.s<-.99){
+          const [x,z]=origin(b,U,V+.26)
+          pendantPoints.push(x,h,z)
+        }
         box(U,V,.038,.038,h,4.34,brass,wall)
         box(U,V,.18,.18,4.26,4.34,brass)
         if(design===0){

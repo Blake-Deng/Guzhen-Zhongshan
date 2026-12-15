@@ -3,9 +3,11 @@ import {profile,forms,isCustom} from './dwellings.js'
 import {gardenMaterial,canalReflection} from './estate-view.js'
 import {residences} from './estates.js'
 import {landCover,landMaterial} from './ground.js'
+import {canopyMaterial} from './avenue-canopy.js'
 import {greenery} from './foliage.js'
 import {streetCamera} from './street-view.js'
-import {streetMaterial,reflectedLight} from './avenue-light.js'
+import {windowMirror} from './shop-reflection.js'
+import {streetMaterial,reflectedLight,contactShade,lampGlow} from './avenue-light.js'
 import {avenueArt} from './avenue-art.js'
 import {crown} from './diamond.js'
 import {createTraffic} from './traffic.js'
@@ -61,9 +63,9 @@ const V=T.Vector3,v=new V(),sph=new T.Spherical(),focus=controls.target
 let lastShadow=new V(100000,0,0),shadowSpan=0
 function skyPosition(force=false){
   const dist=cam.position.distanceTo(focus)
-  let span=avenue.active?max(170,cam.position.y*3.65):max(460,min(7600,dist*.86))
-  sun.shadow.normalBias=avenue.active?.074:.55
-  sun.shadow.bias=avenue.active?-.000025:-.00014
+  let span=avenue.active?max(cam.position.y<4?88:155,cam.position.y*3.65):max(460,min(7600,dist*.86))
+  sun.shadow.normalBias=avenue.active?.039:.55
+  sun.shadow.bias=avenue.active?-.000009:-.00014
   if(!force&&lastShadow.distanceTo(focus)<span*.21&&abs(span-shadowSpan)<span*.34)return
   shadowSpan=span;lastShadow.copy(focus)
   const c=sun.shadow.camera
@@ -79,6 +81,7 @@ for(let [key,dat] of Object.entries(TX)){
 }
 function mat(k){
   if(materials[k])return materials[k]
+  if(k==='canopy')return materials[k]=canopyMaterial()
   if(k==='grove')return materials[k]=greenery()
   const par={vertexColors:true,side:T.DoubleSide}
   if(k==='garden')return materials[k]=gardenMaterial(par)
@@ -133,10 +136,11 @@ lightCanvas.width=lightCanvas.height=64
 const lightCtx=lightCanvas.getContext('2d'),grad=lightCtx.createRadialGradient(32,32,0,32,32,32)
 for(const [stop,color] of [[0,'#ffffee'],[.13,'#ffe5ad'],[.38,'#ffb55688'],[.68,'#ff9d4522'],[1,'#ff923100']])grad.addColorStop(stop,color)
 lightCtx.fillStyle=grad;lightCtx.fillRect(0,0,64,64)
+const mirror=windowMirror(r,scene,cam,sun,sky,dome,mobile)
 const reflect=canalReflection(r,scene,cam,sun,sky,dome,mobile)
 const city=new T.Group()
 scene.add(city)
-let loadedYear=0,dots,traffic,art,pools
+let loadedYear=0,dots,traffic,art,pools,pendants
 function addMesh(m,pick=true){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(m.pos,3))
@@ -145,7 +149,7 @@ function addMesh(m,pick=true){
   geo.setIndex(new T.BufferAttribute(m.ind,1))
   if(m.uv)geo.setAttribute('uv',new T.BufferAttribute(m.uv,2))
   const ob=new T.Mesh(geo,mat(m.kind));ob.name=m.name
-  ob.castShadow=['village','wall','glass','tree','solid','roof','diamond','grove','shed','clay','sheet'].includes(m.kind);ob.receiveShadow=true
+  ob.castShadow=['village','wall','glass','tree','solid','visitor','roof','diamond','grove','canopy','shed','clay','sheet'].includes(m.kind);ob.receiveShadow=true
   if(m.name==='灯都华庭'&&!['water','ground','garden'].includes(m.kind))ob.layers.enable(2)
   if(m.hits)ob.userData.hits=m.hits
   if(pick&&(ob.castShadow||m.hits))blocks.push(ob)
@@ -173,14 +177,17 @@ function install(){
   art=d.year>=2025?avenueArt(city,d):null
   dots=new T.Points(lights,new T.PointsMaterial({size:28,map:new T.CanvasTexture(lightCanvas),transparent:true,blending:T.AdditiveBlending,opacity:.93,depthWrite:false}))
   city.add(dots)
-  if(d.year>=2025)signs(city)
+  if(d.year>=2025){signs(city);contactShade(city)}
   traffic=d.year>=2025?createTraffic(city,d,mobile):null
+  pendants=d.year>=2025?lampGlow(city):null
+  mirror.register(city)
   loadedYear=d.year
 }
 let night=false
 function lighting(b){
   if(dots)dots.visible=b
   if(pools)pools.visible=b
+  if(pendants)pendants.material.opacity=b?.64:.18
   art?.(b)
   night=b;document.body.classList.toggle('night',b);pressed('night',b);pressed('day',!b)
   bg.set(b?0x091329:0x529bd2);haze.set(b?0x152644:0xd5e8ee);scene.fog.color.copy(haze)
@@ -192,6 +199,7 @@ function lighting(b){
     if(k==='backdrop'){m.emissive.set(0xffdbb4);m.emissiveIntensity=b?1.8:1.14}
     if(k==='shopGlass'&&b)m.color.set(0x132541)
     if(k==='display'){m.emissive.set(0xffffff);m.emissiveIntensity=b?1.65:.68}
+    if(k==='visitor'&&b)m.emissive.set(0x10131d)
     if(k==='paving'&&b){m.emissive.set(0x161924);m.emissiveIntensity=1}
     if(k==='ice'&&b){m.emissive.set(0xa6dbff);m.emissiveIntensity=1.55}
     if(k==='diamond'){m.emissive.set(0xe1faff);m.emissiveIntensity=b?1.36:.19}
@@ -201,7 +209,7 @@ function lighting(b){
       if(k==='light'){m.emissive.set(0xffb444);m.emissiveIntensity=1.58}
       if(k==='road'){m.emissive.set(0x24202a)}
       if(k==='line'){m.emissive.set(0xffdfad);m.emissiveIntensity=.10}
-      if(k==='grove')m.emissive.set(0x08120e)
+      if(k==='grove'||k==='canopy')m.emissive.set(0x08120e)
       if(k==='water'){m.color.set(0x548eca);m.emissive.set(0x082643)}
     }else if(k==='light')m.color.set(0xfdf0e0)
   }
@@ -505,7 +513,7 @@ document.addEventListener('keydown',e=>{
   if(document.activeElement===q||$('info').open||$('changesList').open)return
   if(avenue.active&&e.key.toLowerCase()!=='h'){
     if(e.key==='Escape'&&document.body.classList.contains('clean'))clean()
-    else avenue.key(e.key)
+    else if(!e.metaKey&&!e.altKey&&!e.ctrlKey)avenue.key(e.key)
     return
   }
   if(e.key==='/'){e.preventDefault();q.focus()}
@@ -653,6 +661,9 @@ const photo=new T.Mesh(plane,new T.MeshBasicMaterial({side:T.DoubleSide,fog:fals
 scene.add(photo);photo.visible=false
 let imageYear=0,playing=false,nextYear=0,previousPose=null,pondIndex=-1,marker=null
 const endpoint=new URLSearchParams(location.search)
+if(document.body.dataset.walkPreview&&!location.search&&!location.hash){
+  endpoint.set('place','全镇街景');endpoint.set('stop','walk')
+}
 const referencePoints=source.timeline.changes.slice().sort((a,b)=>b.area-a.area)
 const startYear=Number(endpoint.get('year'))
 let aerial=endpoint.get('layer')==='satellite'
@@ -934,7 +945,7 @@ if(aerial){
   set(home());syncTime()
 }
 function openLocation(){
-  const slug=new URLSearchParams(location.hash.slice(1)).get('place')||new URLSearchParams(location.search).get('place')
+  const slug=new URLSearchParams(location.hash.slice(1)).get('place')||endpoint.get('place')
   const homeID=new URLSearchParams(location.hash.slice(1)).get('house')??endpoint.get('house')
   if(!slug&&homeID)return lookAtHouse(Number(homeID),true)
   if(!slug&&endpoint.get('lane')&&d.lanes[Number(endpoint.get('lane'))])return openLane(Number(endpoint.get('lane')))
@@ -995,6 +1006,8 @@ function loop(t){
   if(!aerial&&closeUp&&!flight&&closeUp(focus,p.dist))r.shadowMap.needsUpdate=true
   skyPosition()
   reflect(avenue.keyName==='villa',night,materials.water)
+  if(pendants)pendants.visible=avenue.active&&cam.position.y<10&&Math.abs(cam.position.x)<95&&Math.abs(cam.position.z-90)<170
+  mirror.render(avenue.active&&!aerial,night,materials.shopGlass,t)
   r.render(scene,cam);if(needsUI&&!avenue.active)updatePins(p)
   needs=false;lastDraw=t;$('splash').hidden=true
 }

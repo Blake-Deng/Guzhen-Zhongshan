@@ -95,7 +95,7 @@ export function streetLights(d){
   return lights
 }
 
-export function streets(d,batch){
+export function streets(d,batch,web){
   const pilot=[],bases=[]
   const kerb=batch('路缘','ground'),road=batch('道路','road'),paint=batch('车道线','line')
   for(const [k,w,a] of d.roads){
@@ -159,5 +159,5 @@ export function streets(d,batch){
     poles.block(part(0,.49,1.13),y+.02,y+.22,metal,0x96a7ae)
     glass.block(part(0,.41,1.02),y-.14,y+.02,0xffe9b3,0xffe9b3,true)
   })
-  if(pilot.length)avenue(batch,pilot,bases,carriageways(d.roads))
+  if(pilot.length)avenue(batch,pilot,bases,carriageways(d.roads),web)
 }
